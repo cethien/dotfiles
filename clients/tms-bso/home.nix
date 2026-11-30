@@ -50,9 +50,6 @@ in {
     freerdp.enable = true;
     freerdp.connections = import ../_tms/home/rdp.nix;
 
-    vm-curator = {
-      clipboard = true;
-      desktopShortcuts."windows-11" = "Windows 11";
-    };
+    vm-curator.clipboard = true;
   };
 }

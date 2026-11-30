@@ -1,5 +1,5 @@
 # Discover VMs from vm-curator's configured library and launch them.
-# With an argument, launch that VM directly (used by the desktop entries).
+# With an argument, launch that VM directly.
 
 ICON=" "
 

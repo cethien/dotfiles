@@ -28,38 +28,11 @@ in {
         inside the guest.
       '';
     };
-
-    desktopShortcuts = mkOption {
-      type = types.attrsOf (types.nullOr types.str);
-      default = {};
-      example = {"windows-11" = "Windows 11";};
-      description = ''
-        VMs to expose as desktop entries. Attribute names are VM directory names
-        under vm_library_path; a string value overrides the entry's display name.
-      '';
-    };
   };
 
   config = mkIf cfg.enable {
     home.packages = with pkgs-unstable;
       [vm-curator swtpm vmLauncher] ++ lib.optionals cfg.clipboard [virt-viewer];
-
-    xdg.desktopEntries = lib.mapAttrs' (vm: label: let
-      name =
-        if label == null
-        then vm
-        else label;
-    in
-      lib.nameValuePair "vm-curator-${lib.strings.sanitizeDerivationName vm}" {
-        inherit name;
-        comment = "Launch ${name} VM";
-        exec = "${vmLauncher}/bin/vm-launch ${lib.escapeShellArg vm}";
-        icon = "computer";
-        terminal = false;
-        type = "Application";
-        categories = ["System" "Utility"];
-      })
-    cfg.desktopShortcuts;
 
     wayland.windowManager.hyprland.extraLuaFiles = mkIf config.wayland.windowManager.hyprland.enable {
       "99-vm-curator".content =
