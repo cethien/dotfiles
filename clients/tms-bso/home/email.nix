@@ -1,7 +1,7 @@
 {
   lib,
   config,
-  pkgs,
+  pkgs-unstable,
   ...
 }: let
   mail = "b.sotnikow@tmsproshop.de";
@@ -20,7 +20,7 @@ in {
         enable = true;
         extraAccounts = {
           "enable-folders-sort" = true;
-          "folders-sort" = "INBOX,Drafts,Junk,Sent,Archive";
+          "folders-sort" = "INBOX,Drafts,Junk,Sent,Trash";
         };
       };
 
@@ -33,11 +33,13 @@ in {
       smtp = {
         host = "localhost";
         port = 1025;
+        authentication = "plain";
         tls.enable = false;
       };
       imap = {
         host = "localhost";
         port = 55555;
+        authentication = "plain";
         tls.enable = false;
       };
     };
@@ -67,6 +69,19 @@ in {
     sops.secrets."tms/mail_password" = {};
 
     services.davmail = {
+      # 7.1.0 and older return part bodies for BODY[section.MIME], which
+      # breaks aerc's per-part fetch. Upstream fixed this after 7.1.0 in
+      # 87a6a16; pin that commit until 7.1.1 is released.
+      package = pkgs-unstable.davmail.overrideAttrs (old: {
+        version = "7.1.0-unstable-2026-11-14";
+        src = pkgs-unstable.fetchFromGitHub {
+          owner = "mguessan";
+          repo = "davmail";
+          rev = "87a6a160d6d541ca1c120db81b7350b97d8c9246";
+          hash = "sha256-Xl8yQGxUB8HzNXpCVZ9zMcDmZjnD5S1NkR9jjNhWKV0=";
+        };
+      });
+
       imitateOutlook = true;
       settings = {
         "davmail.url" = "https://outlook.tmsproshop.de/EWS/Exchange.asmx";

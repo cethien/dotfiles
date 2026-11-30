@@ -2,6 +2,7 @@
   lib,
   config,
   pkgs,
+  pkgs-unstable,
   ...
 }: let
   cfg = config.programs.aerc;
@@ -11,6 +12,7 @@ in {
     home.packages = with pkgs; [
       w3m
       xdg-utils
+      pkgs-unstable.lynx
     ];
 
     programs.aerc = {
@@ -19,13 +21,14 @@ in {
         ui."mouse-enabled" = true;
 
         viewer = {
-          alternatives = "text/html,text/plain";
+          alternatives = "text/html";
           "html-inline-images" = true;
         };
 
         filters = {
           "text/plain" = "${cfg.package}/libexec/aerc/filters/colorize";
-          "text/html" = "! ${cfg.package}/libexec/aerc/filters/html";
+          # lynx dumps HTML to the pager; use UTF-8 and aerc's terminal width
+          "text/html" = "${lib.getExe pkgs-unstable.lynx} -dump -stdin -force_html -nolist -nonumbers -nomargins -width \${COLUMNS:-100} -assume_charset=UTF-8 -display_charset=UTF-8 | ${cfg.package}/libexec/aerc/filters/colorize";
         };
 
         openers = {
@@ -53,11 +56,14 @@ in {
       ];
     };
 
-    programs.tmux.keybindings = [
-      {
-        key = "m";
-        action = "new-window -an aerc ${execAerc}";
-      }
-    ];
+    programs.tmux = {
+      resurrectPluginProcesses = ["aerc"];
+      keybindings = [
+        {
+          key = "m";
+          action = "new-window -an aerc ${execAerc}";
+        }
+      ];
+    };
   };
 }

@@ -61,6 +61,13 @@
       isEssential = true;
       workspace = work;
     };
+    "mails" = {
+      id = "2870f420-c01c-487c-9d0d-216cbce05944";
+      url = "https://outlook.tmsproshop.de/";
+      position = 1012;
+      isEssential = true;
+      workspace = work;
+    };
 
     "proxmox" = {
       id = "81af52ca-b49b-4feb-89b5-20ae325309aa";

@@ -221,7 +221,11 @@
       url = "https://dash.cloudflare.com/";
       tags = ["cloudflare" "dns" "domains"];
     }
-
+    {
+      name = "owa";
+      url = "https://outlook.tmsproshop.de/";
+      tags = ["outlook" "exchange" "emails"];
+    }
     {
       name = "shops";
       bookmarks = [
