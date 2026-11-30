@@ -12,7 +12,7 @@ in {
       "99-kitty" =
         # lua
         ''
-          hl.bind("SUPER + SHIFT + RETURN", hl.dsp.exec_cmd("kitty"))
+          hl.bind("SUPER + CTRL + RETURN", hl.dsp.exec_cmd("kitty"))
         '';
     };
 

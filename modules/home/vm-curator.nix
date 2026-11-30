@@ -65,7 +65,7 @@ in {
       "99-vm-curator".content =
         # lua
         ''
-          hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("${vmLauncher}/bin/vm-launch"))
+          hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("${vmLauncher}/bin/vm-launch"))
         '';
     };
   };
