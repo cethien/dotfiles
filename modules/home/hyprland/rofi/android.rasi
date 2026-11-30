@@ -1,0 +1,68 @@
+@import "config"
+
+configuration {
+  show-icons: true;
+}
+
+window {
+  width: calc( 100% min 70% );
+  border-radius: 10px;
+}
+
+mainbox {
+  spacing: 14px;
+  padding: 14px;
+  children: [ inputbar, listview ];
+}
+
+inputbar {
+  spacing: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: @background-color;
+  children: [ prompt, entry ];
+}
+
+entry {
+  placeholder: "search apps";
+  placeholder-color: @foreground;
+}
+
+listview {
+  columns: 6;
+  lines: 6;
+  dynamic: true;
+  flow: horizontal;
+  cycle: true;
+  spacing: 10px;
+  padding: 4px;
+}
+
+element {
+  orientation: vertical;
+  spacing: 6px;
+  padding: 12px 6px;
+  border-radius: 8px;
+  background-color: transparent;
+}
+
+element-icon {
+  size: 44px;
+  background-color: transparent;
+}
+
+element-text {
+  horizontal-align: 0.5;
+  vertical-align: 0.5;
+  background-color: transparent;
+}
+
+element selected.normal {
+  background-color: @selected-normal-background;
+  text-color: @selected-normal-text;
+}
+
+element selected.active {
+  background-color: @selected-normal-background;
+  text-color: @selected-normal-text;
+}

@@ -1,6 +1,8 @@
 # Discover VMs from vm-curator's configured library and launch them.
 # With an argument, launch that VM directly (used by the desktop entries).
 
+ICON=" "
+
 config="${XDG_CONFIG_HOME:-$HOME/.config}/vm-curator/config.toml"
 library=""
 if [[ -f "$config" ]]; then
@@ -43,7 +45,7 @@ if (( $# > 0 )); then
 	exit 1
 fi
 
-choice="$(printf '%s\n' "${names[@]}" | rofi -dmenu -p 'VM' -theme-str 'entry{placeholder:"launch VM...";}')" || exit 0
+choice="$(printf '%s\n' "${names[@]}" | rofi -dmenu -p "$ICON" -theme menu -theme-str 'entry{placeholder:"launch VM...";}')" || exit 0
 [[ -z "$choice" ]] && exit 0
 
 for i in "${!names[@]}"; do

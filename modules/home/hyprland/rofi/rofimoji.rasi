@@ -1,5 +1,13 @@
 @import "config"
 
+configuration {
+  font: "__EMOJI_FONT__";
+}
+
+prompt, entry {
+  font: "__SEARCH_FONT__";
+}
+
 textbox {
   vertical-align:   0.5;
   horizontal-align: 0.5;
@@ -15,15 +23,22 @@ listview {
   reverse:       false;
   fixed-height:  true;
   fixed-columns: true;
+  spacing:       4px;
 }
 
 element {
   orientation: vertical;
+  spacing:     4px;
+  padding:     4px;
+  border-radius: 6px;
 }
 
 element-text {
   vertical-align:   0.5;
   horizontal-align: 0.5;
-  font:            "FiraCode Nerd Font 24";
 }
 
+element selected.normal {
+  background-color: @selected-normal-background;
+  text-color:       @selected-normal-text;
+}

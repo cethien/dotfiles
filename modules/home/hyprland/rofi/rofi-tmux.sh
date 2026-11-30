@@ -15,7 +15,7 @@ fi
 ROFI_THEME="
 entry{placeholder:'$TITLE';}
 "
-CHOICE=$(echo "$SESSIONS" | rofi -dmenu -p "$ICON" -theme-str "$ROFI_THEME")
+CHOICE=$(echo "$SESSIONS" | rofi -dmenu -p "$ICON" -theme menu -theme-str "$ROFI_THEME")
 [ -z "$CHOICE" ] && exit 0
 
 if [ -n "$CHOICE" ]; then

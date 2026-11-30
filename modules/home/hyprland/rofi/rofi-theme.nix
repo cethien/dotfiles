@@ -29,7 +29,7 @@ in {
       padding = mkLiteral "8px";
       border = mkLiteral "0px solid";
       border-radius = mkLiteral "0px 0px 0px 0px";
-      border-color = mkLiteral "@selected";
+      border-color = mkLiteral "@foreground";
       background-color = mkLiteral "transparent";
       children = map mkLiteral ["inputbar" "listview"];
     };

@@ -89,7 +89,7 @@ OPTIONS="$OPT1\n$OPT2\n$OPT3\n$OPT4\n$OPT5"
 ROFI_THEME="
 entry{placeholder:'$TITLE';}
 "
-ACTION=$(echo -e "$OPTIONS" | rofi -dmenu -p "$ICON" -theme-str "$ROFI_THEME")
+ACTION=$(echo -e "$OPTIONS" | rofi -dmenu -p "$ICON" -theme menu -theme-str "$ROFI_THEME")
 
 case "$ACTION" in
 "$OPT1") start_record "window" "desktop" ;;

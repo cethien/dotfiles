@@ -1,0 +1,69 @@
+@import "config"
+
+configuration {
+  show-icons: false;
+}
+
+window {
+  width: 520px;
+  location: center;
+  anchor: center;
+  border-radius: 8px;
+}
+
+mainbox {
+  spacing: 12px;
+  padding: 18px;
+  children: [ message, listview ];
+}
+
+inputbar {
+  enabled: false;
+}
+
+message {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background-color: @background-color;
+  text-color: @foreground;
+}
+
+textbox {
+  markup: true;
+  vertical-align: 0.5;
+  horizontal-align: 0.5;
+}
+
+listview {
+  columns: 3;
+  lines: 1;
+  dynamic: true;
+  flow: horizontal;
+  cycle: true;
+  spacing: 12px;
+  padding: 0px;
+}
+
+element {
+  spacing: 6px;
+  padding: 12px 8px;
+  border-radius: 6px;
+  background-color: transparent;
+  text-color: @foreground;
+}
+
+element-text {
+  horizontal-align: 0.5;
+  vertical-align: 0.5;
+  text-color: @foreground;
+}
+
+element selected.normal {
+  background-color: @selected-normal-foreground;
+  text-color: @foreground;
+}
+
+element selected.active {
+  background-color: @selected-normal-foreground;
+  text-color: @foreground;
+}
