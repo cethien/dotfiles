@@ -149,7 +149,6 @@ in {
       sane.enable = mkDefault true;
     };
 
-    programs.virt-manager.enable = desktop && virt;
     virtualisation = {
       spiceUSBRedirection.enable = true;
       libvirtd = {
