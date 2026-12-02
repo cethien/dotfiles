@@ -91,6 +91,7 @@ in {
       lazysql.package = pkgs-unstable.lazysql;
       gh.enable = mkDefault true;
       pvetui.enable = mkDefault true;
+      pvetui.package = pkgs-unstable.pvetui;
 
       wiremix.enable = mkDefault hl;
       spotify-player.enable = mkDefault true;
