@@ -8,6 +8,7 @@
 in {
   imports = [
     ./home
+    ../_tms/home/pvetui.nix
     ../_tms/home/tailscale.nix
   ];
 
