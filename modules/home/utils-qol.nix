@@ -207,7 +207,11 @@ in {
       epr
       bk
 
-      poppler-utils # pdf stuff
+      # pdf stuff
+      poppler-utils
+      ghostscript
+      img2pdf
+
       lynx # term browser
     ];
 
