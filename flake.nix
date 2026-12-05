@@ -90,6 +90,7 @@
       firefox-addons = firefoxAddonsPkgs.nur.repos.rycee.firefox-addons;
       spicePkgs = inputs.spicetify-nix.legacyPackages.${system};
       amethyst-mm = final.callPackage ./packages/amethyst.nix {};
+      tidemail = final.callPackage ./packages/tidemail {};
     };
 
     globalNixpkgsModule = {
@@ -190,6 +191,7 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in {
       doot = pkgs.callPackage ./packages/doot {};
+      tidemail = pkgs.callPackage ./packages/tidemail {};
       booty =
         (nixpkgs.lib.nixosSystem {
           inherit system;
