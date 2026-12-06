@@ -53,6 +53,8 @@
     ./bitwarden.nix
     ./thunderbird.nix
     ./aerc.nix
+    ./tidemail.nix
+    ./tidemail-stylix.nix
     ./libreoffice.nix
     ./dbeaver.nix
 

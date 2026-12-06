@@ -58,6 +58,9 @@ in {
       aerc.enable = mkDefault (
         lib.any (a: a.aerc.enable or false) (lib.attrValues (config.accounts.email.accounts or {}))
       );
+      tidemail.enable = mkDefault (
+        lib.any (a: a.tidemail.enable or false) (lib.attrValues (config.accounts.email.accounts or {}))
+      );
 
       git.enable = mkDefault true;
       lazygit.enable = config.programs.git.enable;
