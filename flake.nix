@@ -44,6 +44,9 @@
 
     nixcord.url = "github:FlameFlag/nixcord";
     nixcord.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
+    tidemail.url = "github:allisonhere/tidemail/v1.11.0";
+    tidemail.inputs.nixpkgs.follows = "nixpkgs-unstable";
   };
 
   nixConfig = {
@@ -90,13 +93,13 @@
       firefox-addons = firefoxAddonsPkgs.nur.repos.rycee.firefox-addons;
       spicePkgs = inputs.spicetify-nix.legacyPackages.${system};
       amethyst-mm = final.callPackage ./packages/amethyst.nix {};
-      tidemail = final.callPackage ./packages/tidemail {};
     };
 
     globalNixpkgsModule = {
       nixpkgs.config.allowUnfree = true;
       nixpkgs.overlays = [
         customAdditionsOverlay
+        inputs.tidemail.overlays.default
         inputs.nix-gaming.overlays.default
       ];
     };
@@ -191,7 +194,7 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in {
       doot = pkgs.callPackage ./packages/doot {};
-      tidemail = pkgs.callPackage ./packages/tidemail {};
+      tidemail = inputs.tidemail.packages.${system}.tidemail;
       booty =
         (nixpkgs.lib.nixosSystem {
           inherit system;

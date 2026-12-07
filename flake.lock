@@ -833,6 +833,7 @@
         "sops-nix": "sops-nix",
         "spicetify-nix": "spicetify-nix",
         "stylix": "stylix",
+        "tidemail": "tidemail",
         "zen-browser": "zen-browser"
       }
     },
@@ -953,6 +954,27 @@
         "owner": "nix-systems",
         "ref": "future-26.11",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "tidemail": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796425468,
+        "narHash": "sha256-YNwzFqotWKwBsD6azT0QnFolEiTxjvjEmFxYRc5zcsQ=",
+        "owner": "allisonhere",
+        "repo": "tidemail",
+        "rev": "42b20e72ee205900017d0f926d50e22c29538812",
+        "type": "github"
+      },
+      "original": {
+        "owner": "allisonhere",
+        "ref": "v1.11.0",
+        "repo": "tidemail",
         "type": "github"
       }
     },
