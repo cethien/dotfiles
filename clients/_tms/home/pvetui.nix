@@ -22,15 +22,14 @@
   common = {
     token_id = tokenId;
     insecure = true;
-    ssh_user = "root";
+    ssh_user = "bsotnikow";
     ssh_keyfile = "~/.ssh/id_ed25519";
   };
 
   # Only the secrets are injected through sops-nix; everything else stays
   # declarative and ends up in the generated config.
   secretProfiles = {
-    pve-node-a.token_secret = config.sops.placeholder."tms/pve/cluster/token_secret";
-    pve-node-b.token_secret = config.sops.placeholder."tms/pve/cluster/token_secret";
+    pve-cluster.token_secret = config.sops.placeholder."tms/pve/cluster/token_secret";
     pve-node-c.token_secret = config.sops.placeholder."tms/pve/node_c/token_secret";
   };
 
@@ -56,19 +55,11 @@ in {
     group_settings."infra".mode = "aggregate";
 
     profiles = {
-      pve-node-a =
+      pve-cluster =
         common
         // cluster
         // {
           addr = "https://10.0.10.5:8006";
-          groups = ["infra"];
-        };
-
-      pve-node-b =
-        common
-        // cluster
-        // {
-          addr = "https://10.180.80.250:8006";
           groups = ["infra"];
         };
 
