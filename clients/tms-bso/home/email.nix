@@ -11,6 +11,11 @@ in {
     accounts.email.accounts."${mail}" = {
       primary = true;
 
+      tidemail = {
+        enable = true;
+        passwordSecret = "tms/mail_password";
+      };
+
       thunderbird = {
         enable = true;
         profiles = ["${mail}"];
