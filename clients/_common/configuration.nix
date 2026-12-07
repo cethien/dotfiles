@@ -245,7 +245,6 @@ in {
       plymouth.enable = true;
 
       consoleLogLevel = 3;
-      initrd.verbose = false;
 
       kernelPackages = pkgs-unstable.linuxPackages_latest;
       kernelParams = [
