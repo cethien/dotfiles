@@ -64,7 +64,6 @@ in {
           fixCodeblockGap.enable = true;
           fixImagesQuality.enable = true;
           fixSpotifyEmbeds.enable = true;
-          fixYoutubeEmbeds.enable = true;
           noDevtoolsWarning.enable = true;
           openInApp.enable = true;
           quickMention.enable = true;
@@ -79,7 +78,6 @@ in {
           webScreenShareFixes.enable = true;
 
           fakeNitro.enable = true;
-          youtubeAdblock.enable = true;
           spotifyCrack.enable = true;
 
           # vencord / vesktop shared plugins

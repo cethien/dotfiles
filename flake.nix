@@ -92,7 +92,6 @@
     customAdditionsOverlay = final: prev: {
       firefox-addons = firefoxAddonsPkgs.nur.repos.rycee.firefox-addons;
       spicePkgs = inputs.spicetify-nix.legacyPackages.${system};
-      amethyst-mm = final.callPackage ./packages/amethyst.nix {};
     };
 
     globalNixpkgsModule = {

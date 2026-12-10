@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }: let
   tmsSsh = import ../_tms/home/ssh.nix {inherit pkgs;};
@@ -24,7 +25,7 @@ in {
     cheese
     ausweisapp
     krita
-    amethyst-mm
+    pkgs-unstable.amethyst-mod-manager
   ];
 
   programs = {

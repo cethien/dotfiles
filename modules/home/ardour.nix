@@ -13,6 +13,18 @@
     export VST3_PATH="$HOME/.nix-profile/lib/vst3:/run/current-system/sw/lib/vst3"
     exec ${pkgs.pipewire.jack}/bin/pw-jack ${pkgs-unstable.renoise}/bin/renoise "$@"
   '';
+
+  # Ardour links against libjack2, so keep the original package (assets,
+  # desktop entry, bundled libs) and only wrap its main binary for PipeWire JACK.
+  ardourWrapped = pkgs.symlinkJoin {
+    name = "ardour-pipewire";
+    paths = [pkgs-unstable.ardour];
+    nativeBuildInputs = [pkgs.makeWrapper];
+    postBuild = ''
+      wrapProgram "$out/bin/${pkgs-unstable.ardour.meta.mainProgram}" \
+        --prefix LD_LIBRARY_PATH : ${pkgs.pipewire.jack}/lib
+    '';
+  };
 in {
   options.programs.ardour.enable = mkEnableOption "enable ardour";
 
@@ -22,7 +34,7 @@ in {
     home.packages =
       []
       ++ optionals cfg.renoise.enable [renoiseWrapped]
-      ++ optionals cfg.ardour.enable [pkgs-unstable.ardour]
+      ++ optionals cfg.ardour.enable [ardourWrapped]
       ++ optionals dawEnabled (with pkgs-unstable; [
         vital
       ]);

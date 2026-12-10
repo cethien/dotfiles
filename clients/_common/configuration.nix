@@ -23,6 +23,7 @@ in {
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
     inputs.home-manager.nixosModules.home-manager
+    inputs.nix-index-database.nixosModules.default
   ];
 
   config = {
@@ -158,8 +159,6 @@ in {
         };
       };
     };
-
-    programs.command-not-found.enable = true;
 
     time.timeZone = "Europe/Berlin";
     console.keyMap = "de-latin1-nodeadkeys";

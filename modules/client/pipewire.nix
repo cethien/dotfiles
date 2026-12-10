@@ -20,25 +20,17 @@ in {
   # };
 
   config = mkIf cfg.enable {
-    musnix.enable = true;
-
-    environment.sessionVariables = {
-      LD_LIBRARY_PATH = ["${pkgs.pipewire.jack}/lib"];
-    };
-
     services.pulseaudio.enable = false;
     security.rtkit.enable = true;
     services.pipewire = {
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
 
-      # lowLatency = {
-      #   enable = true;
-      #   quantum = 256;
-      #   rate = 48000;
-      # };
+      # JACK clients go through the `pw-jack` wrapper (see the Renoise,
+      # Mixxx and Ardour modules) instead of a global LD_LIBRARY_PATH.
+      # Low-latency tuning and musnix are opt-in per host; they force the
+      # `performance` CPU governor, which is undesirable on battery.
 
       wireplumber.enable = true;
 

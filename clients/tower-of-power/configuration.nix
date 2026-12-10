@@ -28,6 +28,15 @@ in {
       package = config.boot.kernelPackages.nvidiaPackages.stable;
     };
 
+    # Low-latency realtime audio only on the desktop. `musnix` sets the
+    # performance CPU governor and realtime limits, so it stays off on laptops.
+    musnix.enable = true;
+    services.pipewire.lowLatency = {
+      enable = true;
+      quantum = 256;
+      rate = 48000;
+    };
+
     # services.pipewire.active-mic = "alsa_input.usb-3142_Fifine_Microphone-00.mono-fallback";
 
     hardware = {
