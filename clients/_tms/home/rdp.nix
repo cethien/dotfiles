@@ -18,6 +18,6 @@ in {
     username = "LocalAdmin";
     domain = null;
   };
-  "exchange-2019" = mkEntry "10.102.99.98" old;
-  "dc-2016" = mkEntry "10.102.99.99" old;
+  "exchange-2019" = mkEntry "172.16.11.202" old;
+  "dc-2016" = mkEntry "172.16.11.201" old;
 }

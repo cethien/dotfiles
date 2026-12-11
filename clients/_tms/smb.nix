@@ -60,7 +60,7 @@ in {
     systemd.mounts =
       map (name: {
         where = mountPath name;
-        what = "//10.102.99.213/${name}$";
+        what = "//10.0.65.5/${name}$";
         type = "cifs";
         options = "credentials=${config.sops.secrets."tms/smb".path},uid=1000,gid=100,vers=3.0,rw,user";
         unitConfig = {

@@ -183,7 +183,7 @@
     }
     {
       name = "unifi";
-      url = "https://10.180.80.99";
+      url = "https://10.0.5.2";
       tags = ["ubiquity" "switch" "network"];
     }
     {
@@ -193,7 +193,7 @@
     }
     {
       name = "smb";
-      url = "https://10.102.99.213:5001/";
+      url = "https://10.0.65.5:5001/";
       tags = ["synology" "san" "smb"];
     }
     {

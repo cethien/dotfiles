@@ -45,13 +45,13 @@
       HostName = "10.180.80.87";
       User = "truenas_admin";
     };
-    "Host pi" = {HostName = "10.0.10.21";};
+    "Host pi" = {HostName = "10.0.10.20";};
     "Host pve-node-a" = {
       HostName = "10.0.10.5";
       User = "root";
     };
     "Host pve-node-b" = {
-      HostName = "10.180.80.250";
+      HostName = "10.0.10.6";
       User = "root";
     };
     "Host pve-node-c" = {
