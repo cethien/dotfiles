@@ -59,6 +59,7 @@ in {
       bandwidth
       pscan
       sitecheck
+      picocom
     ];
   };
 }
