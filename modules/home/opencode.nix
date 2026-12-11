@@ -26,7 +26,7 @@ in {
           	id = vim.fn.getcwd,
           	window = {
           		h_align = "right",
-          		width = 0.5,
+          		width = 0.7,
           		height = 1,
           	},
           })
