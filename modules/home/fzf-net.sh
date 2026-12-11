@@ -42,19 +42,19 @@ connect_via_qr() {
 # Exportieren, falls interaktiv aus Subshell aufgerufen
 export -f connect_via_qr
 
-HAS_WIFI_DEV=$(nmcli -t -f TYPE device 2>/dev/null | grep -q "^wifi" && echo "1")
-WIFI_ENABLED=$(nmcli radio wifi 2>/dev/null | grep -q "^enabled" && echo "1")
+HAS_WIFI_DEV=$(nmcli -t -f TYPE device 2>/dev/null | grep -qx "wifi" && echo "1")
+WIFI_ENABLED=""
+if [ -n "$HAS_WIFI_DEV" ] && nmcli radio wifi 2>/dev/null | grep -qx "enabled"; then
+	WIFI_ENABLED="1"
+fi
 
 IS_CONNECTED=""
 if ip route get 1.1.1.1 >/dev/null 2>&1; then
 	IS_CONNECTED="1"
 fi
 
-# 1. Kein Netz + WiFi aus/geblockt oder nicht vorhanden -> Direkt Impala
-if [ -z "$IS_CONNECTED" ]; then
-	if [ -z "$HAS_WIFI_DEV" ] || [ -z "$WIFI_ENABLED" ]; then
-		exec impala
-	fi
+if [ -z "$IS_CONNECTED" ] && [ -n "$HAS_WIFI_DEV" ]; then
+	exec impala
 fi
 
 declare -A ACTIONS
@@ -77,15 +77,21 @@ if command -v tailscale >/dev/null; then
 	esac
 fi
 
+if [ -n "$HAS_WIFI_DEV" ]; then
+	NET_SETTINGS_CMD="impala"
+else
+	NET_SETTINGS_CMD="nmtui"
+fi
+
 if [ -n "$IS_CONNECTED" ]; then
 	# Verbunden: LAN oder WLAN
-	add_opt "󰣖 network settings" "impala" "exec"
+	add_opt "󰣖 network settings" "$NET_SETTINGS_CMD" "exec"
 else
 	# Nicht verbunden: QR-Option NUR anzeigen, wenn WLAN-Hardware da & eingeschaltet ist
 	if [ -n "$HAS_WIFI_DEV" ] && [ -n "$WIFI_ENABLED" ]; then
 		add_opt "󰄀 connect via qr" "connect_via_qr" "interactive"
 	fi
-	add_opt "󰣖 network settings" "impala" "exec"
+	add_opt "󰣖 network settings" "$NET_SETTINGS_CMD" "exec"
 fi
 
 [ ${#MENU_ITEMS[@]} -eq 0 ] && exit 0

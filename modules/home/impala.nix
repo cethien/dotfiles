@@ -5,7 +5,9 @@
       iproute2
       gawk
       gnugrep
+      jq
       qrencode
+      tailscale
     ])}:$PATH"
 
     ${builtins.readFile ./fzf-net-preview.sh}
@@ -26,10 +28,21 @@
 
     ${builtins.readFile ./fzf-net.sh}
   '';
+
+  netz-wifi = pkgs.writeShellScriptBin "netz-wifi" ''
+    export PATH="${pkgs.lib.makeBinPath [pkgs.networkmanager]}:$PATH"
+
+    if nmcli -t -f TYPE device 2>/dev/null | grep -qx "wifi"; then
+      exec ${pkgs.impala}/bin/impala
+    else
+      exec ${netz}/bin/netz
+    fi
+  '';
 in {
   home.packages = with pkgs; [
     impala
     netz
+    netz-wifi
   ];
 
   wayland.windowManager.hyprland.extraLuaFiles = {
@@ -40,9 +53,12 @@ in {
             "SUPER + SHIFT + N",
         } })
 
-        Modal("impala", { binds = {
-            "SUPER + N",
-        } })
+        Modal("impala", {
+            exec = "netz-wifi",
+            binds = {
+                "SUPER + N",
+            },
+        })
       '';
   };
 }
