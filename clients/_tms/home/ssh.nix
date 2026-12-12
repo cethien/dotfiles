@@ -75,6 +75,16 @@
     };
   };
 
+  # Prefix every work host alias, like the tms- bookmarks.
+  prefixHosts = prefix: settings:
+    builtins.listToAttrs (map (key: {
+      name =
+        if builtins.substring 0 5 key == "Host "
+        then "Host ${prefix}${builtins.substring 5 (builtins.stringLength key) key}"
+        else key;
+      value = settings.${key};
+    }) (builtins.attrNames settings));
+
   toSshConfigString = settings: let
     toBlock = key: attrs: let
       header =
@@ -89,8 +99,8 @@
 in {
   inherit raw;
 
-  asIncludePath = extraAttrs: let
-    finalRaw = builtins.mapAttrs (name: hostAttrs: extraAttrs // hostAttrs) raw;
+  asIncludePath = prefix: extraAttrs: let
+    finalRaw = builtins.mapAttrs (name: hostAttrs: extraAttrs // hostAttrs) (prefixHosts prefix raw);
   in
     toString (pkgs.writeText "tms-ssh-config" (toSshConfigString finalRaw));
 }

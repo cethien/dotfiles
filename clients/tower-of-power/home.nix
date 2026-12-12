@@ -34,7 +34,7 @@ in {
     freerdp.enable = true;
     freerdp.connections = import ../_tms/home/rdp.nix;
     ssh.includes = [
-      (tmsSsh.asIncludePath {
+      (tmsSsh.asIncludePath "tms-" {
         User = "bsotnikow";
         IdentityFile = "~/.ssh/id_ed25519_tmsproshop_bsotnikow";
         IdentitiesOnly = "yes";
