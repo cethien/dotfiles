@@ -32,7 +32,7 @@ in {
     # work
     slack.enable = true;
     freerdp.enable = true;
-    freerdp.connections = import ../_tms/home/rdp.nix;
+    freerdp.connections = import ../_tms/home/rdp.nix {prefix = "tms-";};
     ssh.includes = [
       (tmsSsh.asIncludePath "tms-" {
         User = "bsotnikow";

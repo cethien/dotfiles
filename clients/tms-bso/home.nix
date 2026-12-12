@@ -49,7 +49,7 @@ in {
         };
       };
     freerdp.enable = true;
-    freerdp.connections = import ../_tms/home/rdp.nix;
+    freerdp.connections = import ../_tms/home/rdp.nix {};
 
     vm-curator.clipboard = true;
   };

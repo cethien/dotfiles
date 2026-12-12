@@ -1,4 +1,4 @@
-let
+{prefix ? ""}: let
   mkEntry = fullAddress: overrides:
     {
       username = "Administrator";
@@ -11,13 +11,15 @@ let
     username = "Administrator";
     domain = "ad.tmsproshop.de";
   };
-in {
-  "windows-admin-center" = mkEntry "10.0.50.10" {};
 
-  "timas" = mkEntry "10.102.99.80" {
-    username = "LocalAdmin";
-    domain = null;
+  connections = {
+    "windows-admin-center" = mkEntry "10.0.50.10" {};
+    "exchange-2019" = mkEntry "172.16.11.202" old;
+    "dc-2016" = mkEntry "172.16.11.201" old;
   };
-  "exchange-2019" = mkEntry "172.16.11.202" old;
-  "dc-2016" = mkEntry "172.16.11.201" old;
-}
+in
+  # Prefix every work connection, like the tms- bookmarks and ssh hosts.
+  builtins.listToAttrs (map (name: {
+    name = prefix + name;
+    value = connections.${name};
+  }) (builtins.attrNames connections))
