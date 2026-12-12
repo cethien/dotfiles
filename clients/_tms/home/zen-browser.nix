@@ -16,11 +16,6 @@
       tags = ["zerobyte" "restic" "admin" "backups" "data"];
     }
     {
-      name = "dozzle";
-      url = "https://dozzle.tmspro.shop";
-      tags = ["docker" "admin"];
-    }
-    {
       name = "wud";
       url = "https://wud.tmspro.shop";
       tags = ["whats up docker" "docker" "admin"];
@@ -61,11 +56,6 @@
       name = "kb";
       url = "https://kanboard.tmspro.shop/";
       tags = ["kanboard" "tasks"];
-    }
-    {
-      name = "bnl";
-      url = "https://bnl.tmspro.shop/";
-      tags = ["bildnamenliste" "tools"];
     }
 
     {
