@@ -5,7 +5,7 @@
 
 eval "$(argc --argc-eval "$0" "$@")"
 
-TARGET_DIR="$HOME/docs"
+TARGET_DIR="$HOME/notes"
 mkdir -p "$TARGET_DIR" && cd "$TARGET_DIR" || exit 1
 
 DEFAULT="$(date +%Y%m%d)_untitled"

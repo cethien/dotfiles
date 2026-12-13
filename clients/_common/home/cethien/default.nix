@@ -44,11 +44,6 @@ in {
           path = "${config.home.homeDirectory}/.keepass";
           devices = ["hp-430-g7" "xiaomi-15" "tower-of-power"];
         };
-        notes = {
-          id = "notes";
-          path = "${config.home.homeDirectory}/notes";
-          devices = ["hp-430-g7" "xiaomi-15" "tower-of-power"];
-        };
       };
     };
 

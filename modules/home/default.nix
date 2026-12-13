@@ -35,6 +35,7 @@
     ./pandoc
     ./impala.nix
     ./qalculate.nix
+    ./newnote.nix
     ./utils.nix
     ./utils-net.nix
     ./utils-mail.nix

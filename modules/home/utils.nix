@@ -4,11 +4,8 @@
   config,
   ...
 }: let
-  inherit (config.lib.deeznuts) mkArgcBashBin mkArgcBashBin';
+  inherit (config.lib.deeznuts) mkArgcBashBin;
   cfg = config.programs.utils;
-
-  newnote = mkArgcBashBin' ./newnote.sh;
-  execNewnote = "${newnote}/bin/newnote";
 
   update = mkArgcBashBin {
     src = ./update.sh;
@@ -20,7 +17,6 @@ in {
 
   config = lib.mkIf cfg.enable {
     home.packages = with pkgs; [
-      newnote
       update
       (mkArgcBashBin {
         src = ./init.sh;
@@ -32,14 +28,6 @@ in {
     ];
 
     xdg.desktopEntries = {
-      create-note = {
-        name = "newnote";
-        exec = execNewnote;
-        terminal = true;
-        icon = "text-editor";
-        categories = ["Utility"];
-      };
-
       system-update = {
         name = "System Update";
         comment = "Update NixOS or system packages";
@@ -51,10 +39,6 @@ in {
     };
 
     programs.tmux.keybindings = [
-      {
-        key = "n";
-        action = "new-window -an newnote ${execNewnote}";
-      }
       {
         key = "u";
         action = "new-window -an update sudo ${execUpdate}";
