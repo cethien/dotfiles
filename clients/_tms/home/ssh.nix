@@ -2,7 +2,6 @@
   raw = {
     "Host magento" = {HostName = "10.0.30.40";};
     "Host timas" = {HostName = "10.0.30.25";};
-    "Host toja-new" = {HostName = "10.0.30.22";};
     "Host weclapp-test" = {HostName = "10.0.30.60";};
     "Host weclapp" = {HostName = "10.0.30.21";};
     "Host nextcloud" = {HostName = "10.0.30.30";};
@@ -21,7 +20,7 @@
       User = "sysadmin";
     };
     "Host toja" = {
-      HostName = "10.102.99.210";
+      HostName = "10.0.30.62";
       User = "root";
     };
 
