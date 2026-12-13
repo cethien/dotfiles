@@ -19,7 +19,6 @@ in {
 
   config = {
     services = {
-      syncthing.enable = mkDefault true;
       restic.enable = mkDefault true;
     };
 

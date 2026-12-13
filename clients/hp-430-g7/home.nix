@@ -11,6 +11,8 @@ in {
     ../_tms/home/tailscale.nix
   ];
 
+  services.syncthing.enable = true;
+
   stylix.image = ../_common/home/wallpapers/boy_and_cat_sitting_on_stairs.jpeg;
   wayland.windowManager.hyprland.extraLuaFiles."50-hp-430-g7" =
     # lua
@@ -64,6 +66,29 @@ in {
       };
     };
 
+    pins = let
+      main = config.programs.zen-browser.profiles."${config.home.username}".spaces."on deez road again".id;
+      work = config.programs.zen-browser.profiles."${config.home.username}".spaces."lets get this bread".id;
+    in {
+      "whatsapp" = {
+        workspace = main;
+        url = "https://web.whatsapp.com/";
+        position = 101;
+      };
+
+      "discord" = {
+        workspace = main;
+        url = "https://discord.com/channels/@me";
+        position = 102;
+      };
+
+      "slack" = {
+        workspace = work;
+        url = "https://app.slack.com/client";
+        position = 501;
+      };
+    };
+
     zen = import ../_common/home/cethien/zen.nix {inherit pkgs;};
   in {
     bookmarks = {
@@ -76,6 +101,7 @@ in {
     inherit containers;
     spacesForce = true;
     inherit spaces;
+    inherit pins;
   };
 
   programs = {

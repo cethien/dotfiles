@@ -11,6 +11,8 @@ in {
     ../_common/home/cethien
   ];
 
+  services.syncthing.enable = true;
+
   stylix.image = ../_common/home/wallpapers/lake-mountains-rocks-sunrise-daylight-scenery-illustration-3840x2160-3773.jpg;
 
   wayland.windowManager.hyprland.extraLuaFiles = {

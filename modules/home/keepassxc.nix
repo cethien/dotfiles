@@ -22,8 +22,6 @@ in {
           SearchInAllDatabases = true;
         };
 
-
-
         PasswordGenerator = {
           Length = 24;
           SpecialChars = false;
@@ -50,6 +48,21 @@ in {
       };
     };
 
+    services.syncthing.settings = mkIf config.services.syncthing.enable {
+      folders.keepass = {
+        id = "keepass";
+        path = "${config.home.homeDirectory}/.keepass";
+        devices = ["hp-430-g7" "xiaomi-15" "tower-of-power"];
+      };
+    };
+
+    home.file = mkIf config.services.syncthing.enable {
+      ".keepass/.stignore".text = ''
+        .lock
+        *.lock
+        *.tmp
+      '';
+    };
 
     programs.zen-browser = {
       nativeMessagingHosts = [pkgs-unstable.keepassxc];
