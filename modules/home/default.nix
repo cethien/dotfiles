@@ -12,6 +12,7 @@
     ./zathura.nix
     ./fileroller.nix
     ./nautilus.nix
+    ./yazi-fm.nix
 
     ./tmux
     ./neovim

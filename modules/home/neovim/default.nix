@@ -134,7 +134,6 @@ in {
           "application/x-sh"
           "application/x-shellscript"
           "inode/x-empty"
-          "inode/directory"
         ];
       };
     };

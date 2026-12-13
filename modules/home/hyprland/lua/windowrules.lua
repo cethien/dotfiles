@@ -9,6 +9,11 @@ hl.window_rule({
 })
 
 hl.window_rule({
+	match = { initial_class = "yazi-filechooser" },
+	tile = true,
+})
+
+hl.window_rule({
 	match = { float = true },
 	center = true,
 })

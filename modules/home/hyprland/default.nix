@@ -7,6 +7,7 @@
 }: let
   inherit (lib) mkIf;
   cfg = config.wayland.windowManager.hyprland;
+  termfilechooser = pkgs-unstable.xdg-desktop-portal-termfilechooser;
 in {
   imports = [
     ./battery-checker.nix
@@ -24,16 +25,19 @@ in {
       enable = true;
       extraPortals = with pkgs-unstable; [
         xdg-desktop-portal-gtk
+        xdg-desktop-portal-termfilechooser
       ];
       config = {
         common = {
           default = ["gtk"];
+          "org.freedesktop.impl.portal.FileChooser" = ["termfilechooser"];
         };
         hyprland = {
           default = [
             "hyprland"
             "gtk"
           ];
+          "org.freedesktop.impl.portal.FileChooser" = ["termfilechooser"];
         };
       };
     };
@@ -43,6 +47,16 @@ in {
         screencopy {
           allow_token_by_default = true
         }
+      '';
+
+      "xdg-desktop-portal-termfilechooser/config".text = ''
+        [filechooser]
+        cmd=${termfilechooser}/share/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh
+        default_dir=$HOME
+        env=TERMCMD=${lib.getExe pkgs.kitty} --class yazi-filechooser -e
+        env=PATH=${lib.makeBinPath [config.programs.yazi.finalPackage pkgs.coreutils]}:$PATH
+        open_mode=suggested
+        save_mode=last
       '';
     };
 
@@ -63,7 +77,7 @@ in {
       imv.enable = true;
       zathura.enable = true;
       fileroller.enable = true;
-      nautilus.enable = true;
+      yazi-fm.enable = true;
       grimblast.enable = true;
       text-extract.enable = true;
     };

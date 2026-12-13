@@ -48,14 +48,6 @@ in {
       ];
     };
 
-    # wayland.windowManager.hyprland.extraLuaFiles = {
-    #   "99-yazi" =
-    #     #lua
-    #     ''
-    #       hl.bind("SUPER + E", hl.dsp.exec_cmd("kitty --class yazi -e yazi"))
-    #     '';
-    # };
-
     programs.yazi = {
       package = pkgs-unstable.yazi;
       keymap.mgr.prepend_keymap = let
