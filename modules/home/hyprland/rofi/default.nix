@@ -58,7 +58,7 @@ in {
     };
 
     wayland.windowManager.hyprland.extraLuaFiles."99-rofi" = let
-      tmux = pkgs.writeShellScript "rofi-tmux" (builtins.readFile ./rofi-tmux.sh);
+      launch = pkgs.writeShellScript "rofi-launch" (builtins.readFile ./rofi-launch.sh);
       screenrecord = pkgs.writeShellScript "rofi-screenrecord" (builtins.readFile ./rofi-screenrecord.sh);
     in
       #lua
@@ -73,7 +73,7 @@ in {
         hl.bind("SUPER + Tab", hl.dsp.exec_cmd("rofi -show window -theme window"))
 
         hl.bind("SUPER + Escape", hl.dsp.exec_cmd("rofi -show power-menu -modi \"power-menu:${powerMenu}\" -theme power"))
-        hl.bind("SUPER + Return", hl.dsp.exec_cmd("${tmux}"))
+        hl.bind("SUPER + Return", hl.dsp.exec_cmd("${launch}"))
         hl.bind("SUPER + Period", hl.dsp.exec_cmd("${emoji}"))
         hl.bind("SUPER + R", hl.dsp.exec_cmd("${screenrecord}"))
       '';

@@ -1,18 +1,11 @@
 {
   config,
   lib,
-  pkgs,
   pkgs-unstable,
   ...
 }: let
   inherit (lib) mkEnableOption mkIf mkOption types;
   cfg = config.programs.vm-curator;
-
-  vmLauncher = pkgs.writeShellApplication {
-    name = "vm-launch";
-    runtimeInputs = with pkgs; [bash coreutils findutils gnused libnotify pkgs-unstable.rofi];
-    text = builtins.readFile ./vm-curator-launch.sh;
-  };
 in {
   options.programs.vm-curator = {
     enable = mkEnableOption "vm-curator";
@@ -32,14 +25,6 @@ in {
 
   config = mkIf cfg.enable {
     home.packages = with pkgs-unstable;
-      [vm-curator swtpm vmLauncher] ++ lib.optionals cfg.clipboard [virt-viewer];
-
-    wayland.windowManager.hyprland.extraLuaFiles = mkIf config.wayland.windowManager.hyprland.enable {
-      "99-vm-curator".content =
-        # lua
-        ''
-          hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("${vmLauncher}/bin/vm-launch"))
-        '';
-    };
+      [vm-curator swtpm] ++ lib.optionals cfg.clipboard [virt-viewer];
   };
 }
