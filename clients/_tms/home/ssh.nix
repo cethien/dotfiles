@@ -7,18 +7,12 @@
     "Host nextcloud" = {HostName = "10.0.30.30";};
     "Host rclone" = {HostName = "10.0.30.24";};
     "Host services-prod" = {HostName = "10.0.30.20";};
-
     "Host services-admin" = {HostName = "10.0.30.10";};
     "Host backups" = {HostName = "10.0.30.11";};
-
     "Host auth" = {HostName = "10.0.30.12";};
     "Host dns-01" = {HostName = "10.0.30.5";};
     "Host dns-02" = {HostName = "10.0.30.6";};
 
-    "Host wp-test" = {
-      HostName = "10.180.80.92";
-      User = "sysadmin";
-    };
     "Host toja" = {
       HostName = "10.0.30.62";
       User = "root";
