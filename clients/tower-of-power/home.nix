@@ -32,7 +32,6 @@ in {
 
   programs = {
     # work
-    slack.enable = true;
     freerdp.enable = true;
     freerdp.connections = import ../_tms/home/rdp.nix {prefix = "tms-";};
     ssh.includes = [

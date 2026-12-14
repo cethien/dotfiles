@@ -41,6 +41,7 @@
 
     pins = let
       main = config.programs.zen-browser.profiles."${config.home.username}".spaces."deez nuts".id;
+      work = config.programs.zen-browser.profiles."${config.home.username}".spaces."lets get this bread".id;
     in {
       "whatsapp" = {
         workspace = main;
@@ -64,6 +65,12 @@
         workspace = main;
         url = "https://holzrussen.net";
         position = 1002;
+      };
+
+      "slack" = {
+        workspace = work;
+        url = "https://app.slack.com/client";
+        position = 501;
       };
     };
     settings = {
