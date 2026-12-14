@@ -177,13 +177,13 @@
       tags = ["ubiquity" "switch" "network"];
     }
     {
-      name = "pve storage";
+      name = "syno-pve";
       url = "https://10.180.80.3:5001/";
       tags = ["synology" "nas" "nfs"];
     }
     {
-      name = "smb";
-      url = "https://10.0.65.5:5001/";
+      name = "syno";
+      url = "https://syno.tmspro.shop:5001/";
       tags = ["synology" "san" "smb"];
     }
     {
