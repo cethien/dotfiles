@@ -8,6 +8,7 @@
 in {
   imports = [
     ../_common/configuration.nix
+    ../_common/home-printer.nix
     ./disko.nix
   ];
   config = {
@@ -55,11 +56,7 @@ in {
 
       logitech.wireless.enable = true;
       xpadneo.enable = true;
-
-      # scanner
-      sane.extraBackends = [pkgs.hplipWithPlugin];
     };
-    services.printing.drivers = [pkgs.hplipWithPlugin];
 
     services.udev.packages = with pkgs; [
       game-devices-udev-rules

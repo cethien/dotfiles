@@ -15,6 +15,7 @@ in {
 
     ../_common/configuration.nix
     ../_common/disko.nix
+    ../_common/home-printer.nix
     # ../tms-bso/smb
   ];
 
@@ -40,11 +41,7 @@ in {
 
     # services.pipewire.active-mic = "alsa_input.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__Mic1__source";
 
-    hardware = {
-      enableRedistributableFirmware = true;
-      sane.extraBackends = [pkgs.hplipWithPlugin];
-    };
-    services.printing.drivers = [pkgs.hplipWithPlugin];
+    hardware.enableRedistributableFirmware = true;
 
     boot = {
       plymouth = {

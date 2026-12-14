@@ -3,6 +3,7 @@
     ./disko.nix
     ./home-assistant.nix
     ./homepage
+    ./print-scan.nix
   ];
 
   config = {
