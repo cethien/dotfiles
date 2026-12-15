@@ -50,7 +50,7 @@ in {
       };
 
       actions = true;
-      anchor = "top-right";
+      anchor = "top-center";
       outer-margin = "0,0,16,0";
       border-radius = 4;
       default-timeout = 6000;

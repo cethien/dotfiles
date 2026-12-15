@@ -32,6 +32,7 @@ in {
     stylix.targets.nixcord.enable = false;
 
     services.mako.settings."app-name=${bin}" = {
+      anchor = "top-left";
       default-timeout = 0;
       border-color = "#5865F2";
     };

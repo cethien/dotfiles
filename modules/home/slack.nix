@@ -23,6 +23,7 @@ in {
     home.packages = [pkgs-unstable.slack];
 
     services.mako.settings."app-name=Slack" = {
+      anchor = "top-left";
       default-timeout = 0;
       border-color = "#4a154b";
     };

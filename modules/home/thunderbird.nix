@@ -38,6 +38,7 @@ in {
     ];
 
     services.mako.settings."app-name=Thunderbird" = {
+      anchor = "top-right";
       default-timeout = 0;
       border-color = "#0a84ae";
     };
