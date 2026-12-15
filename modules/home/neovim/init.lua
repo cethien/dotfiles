@@ -186,7 +186,25 @@ pick.setup()
 require("mini.extra").setup()
 vim.keymap.set("n", "<leader><Space>", pick.builtin.files, { desc = "Find Files" })
 vim.keymap.set("n", "<leader>fg", pick.builtin.grep_live, { desc = "Live Grep" })
-vim.keymap.set("n", "<leader>fb", pick.builtin.buffers, { desc = "Buffers" })
+local function close_picked_buffer()
+	local current = pick.get_picker_matches().current
+	if not current or not mini_buf.delete(current.bufnr, false) then
+		return
+	end
+
+	local items = vim.tbl_filter(function(item)
+		return item.bufnr ~= current.bufnr
+	end, pick.get_picker_items())
+	pick.set_picker_items(items)
+end
+
+vim.keymap.set("n", "<leader>fb", function()
+	pick.builtin.buffers({}, {
+		mappings = {
+			close_buffer = { char = "<C-d>", func = close_picked_buffer },
+		},
+	})
+end, { desc = "Buffers" })
 vim.keymap.set("n", "<leader>hh", pick.builtin.help, { desc = "Help Tags" })
 
 require("auto-session").setup()
