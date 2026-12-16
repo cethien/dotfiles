@@ -32,17 +32,22 @@ in {
 
     programs.bottom = {
       settings = {
-        # https://bottom.pages.dev/nightly/configuration/command-line-options/
+        # https://bottom.pages.dev/stable/configuration/config-file/
         flags = {
           basic = true;
           rate = 5000;
           temperature_type = "c"; # Celsius
-          tree = true;
-          process_memory_as_value = true;
-          cpu_as_percentage = true;
-          cpu_left_legend = true;
-          disable_advanced_kill = true;
           default_widget_type = "proc";
+        };
+
+        cpu = {
+          left_legend = true;
+        };
+
+        processes = {
+          default_tree = true;
+          default_memory_value = true;
+          disable_advanced_kill = true;
         };
 
         row = [
