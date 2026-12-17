@@ -44,6 +44,11 @@ in {
     hardware.enableRedistributableFirmware = true;
 
     boot = {
+      initrd = {
+        systemd.tpm2.enable = true;
+        luks.devices."crypted".crypttabExtraOpts = ["tpm2-device=auto"];
+      };
+
       plymouth = {
         theme = "polaroid";
         themePackages = with pkgs; [
