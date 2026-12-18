@@ -84,6 +84,29 @@
 
     printf 'saved %s\n' "$file" >&2
   '';
+
+  burnIso = pkgs.writeShellScriptBin "burn-iso" ''
+    set -euo pipefail
+
+    iso="''${1:?usage: burn-iso <image.iso>}"
+    base=$(${pkgs.coreutils}/bin/basename "$iso")
+    lower=$(printf '%s' "$base" | ${pkgs.coreutils}/bin/tr '[:upper:]' '[:lower:]')
+
+    case "$lower" in
+      win*.iso|*windows*.iso)
+        dev=$(${pkgs.util-linux}/bin/lsblk -dpno NAME,SIZE,MODEL,TYPE \
+          | ${pkgs.gawk}/bin/awk '$NF=="disk" && $1 ~ /^\/dev\/sd/{ $NF=""; sub(/[[:space:]]+$/,""); print }' \
+          | ${lib.getExe pkgs-unstable.gum} choose --header="Select target device (WILL BE WIPED)") || exit 1
+        dev=$(printf '%s' "$dev" | ${pkgs.gawk}/bin/awk '{print $1}')
+        [ -n "$dev" ] || exit 1
+        ${lib.getExe pkgs-unstable.gum} confirm "Wipe $dev and write '$base' as Windows (NTFS)?"
+        exec sudo ${lib.getExe pkgs-unstable.woeusb} --device "$iso" "$dev" --target-filesystem NTFS
+        ;;
+      *)
+        exec ${lib.getExe pkgs-unstable.caligula} burn "$iso" --root=always -f -z=none -s=skip
+        ;;
+    esac
+  '';
 in {
   options.programs.utils-qol.enable = lib.mkEnableOption "qol utils";
 
@@ -114,7 +137,7 @@ in {
     programs.yazi = {
       openRulesMerged = {
         "application/iso9660-image" = [
-          "caligula"
+          "burn-iso"
           {
             name = "open";
             prio = 60;
@@ -136,14 +159,15 @@ in {
         "*.epub" = epubOpeners;
       };
       settings.opener = {
-        caligula = [
+        burn-iso = [
           {
-            run = ''caligula burn %s1 --root=always -f -z=none -s=skip'';
-            desc = "Burn disk image (Caligula)";
+            run = ''${lib.getExe burnIso} %s1'';
+            desc = "Burn disk image (auto: caligula/woeusb)";
             block = true;
             for = "unix";
           }
         ];
+
         glow = [
           {
             run = ''glow -p %s1'';
@@ -194,6 +218,7 @@ in {
       bluetui
 
       caligula
+      woeusb
 
       # slides
       slides
