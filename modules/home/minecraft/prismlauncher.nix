@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  pkgs,
   pkgs-unstable,
   ...
 }: let
@@ -9,7 +10,11 @@
 in {
   config = mkIf cfg.enable {
     programs.prismlauncher = {
-      package = pkgs-unstable.prismlauncher.override {
+      # Must come from the same nixpkgs as home-manager's Qt theme plugins
+      # (stylix -> qt6ct/kvantum). The unstable build links a different Qt
+      # patch version, so kvantum fails to load and qt6ct's proxy style
+      # recurses infinitely -> segfault on startup.
+      package = pkgs.prismlauncher.override {
         jdks = with pkgs-unstable; [
           zulu25
           zulu17 # 1.17 - 1.20.4
