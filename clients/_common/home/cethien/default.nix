@@ -23,14 +23,9 @@ in {
     };
 
     services.syncthing.settings.folders = {
-      our-kind-of-normal = {
-        id = "our-kind-of-normal";
-        path = "${config.home.homeDirectory}/our-kind-of-normal";
-        devices = ["hp-430-g7" "xiaomi-15" "tower-of-power"];
-      };
-      hollow-crown = {
-        id = "hollow-crown";
-        path = "${config.home.homeDirectory}/hollow-crown";
+      storys = {
+        id = "storys";
+        path = "${config.home.homeDirectory}/storys";
         devices = ["hp-430-g7" "xiaomi-15" "tower-of-power"];
       };
     };
