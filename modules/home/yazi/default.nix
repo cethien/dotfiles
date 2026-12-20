@@ -54,6 +54,16 @@ in {
         ripdrag = "${pkgs.ripdrag}/bin/ripdrag";
       in [
         {
+          on = "<S-Up>";
+          run = "seek -5";
+          desc = "Scroll preview up";
+        }
+        {
+          on = "<S-Down>";
+          run = "seek 5";
+          desc = "Scroll preview down";
+        }
+        {
           on = ["g" "l"];
           run = "cd ~/.local";
           desc = "goto ~/.local";
@@ -147,12 +157,6 @@ in {
           on = ["c" "a" "a"];
           run = "plugin compress";
           desc = "archive files";
-        }
-
-        {
-          on = "<C-o>";
-          run = "shell --confirm '$EDITOR .'";
-          desc = "Open the currerent direcory in editor";
         }
 
         {
@@ -256,6 +260,10 @@ in {
 
         prepend_previewers = [
           {
+            url = "*.{md,markdown}";
+            run = ''piper -- CLICOLOR_FORCE=1 GLOW_IMAGE_PROTOCOL=none GLOW_TEXT_SIZING=off glow -w=$w -s=dark "$1"'';
+          }
+          {
             url = "*.tar*";
             run = ''piper --format=url -- tar tf "$1"'';
           }
@@ -278,7 +286,7 @@ in {
         ffmpeg
         wl-clipboard
 
-        glow
+        pkgs-unstable.glow
         ouch
         rsync
         trash-cli

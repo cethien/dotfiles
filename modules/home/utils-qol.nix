@@ -10,16 +10,34 @@
 
   markdownOpeners = [
     {
-      name = "glow";
+      name = "edit";
       prio = 10;
     }
     {
-      name = "edit";
+      name = "glow";
       prio = 20;
     }
     {
       name = "vivify";
       prio = 40;
+    }
+    {
+      name = "reveal";
+      prio = 90;
+    }
+  ];
+  folderOpeners = [
+    {
+      name = "edit";
+      prio = 10;
+    }
+    {
+      name = "glow";
+      prio = 20;
+    }
+    {
+      name = "open";
+      prio = 60;
     }
     {
       name = "reveal";
@@ -136,6 +154,8 @@ in {
 
     programs.yazi = {
       openRulesMerged = {
+        # `o` opens the editor (yazi default); `O` also offers glow for folders
+        "folder/*" = folderOpeners;
         "application/iso9660-image" = [
           "burn-iso"
           {
@@ -170,7 +190,7 @@ in {
 
         glow = [
           {
-            run = ''glow -p %s1'';
+            run = ''glow -t %s1'';
             desc = "Read Markdown (glow)";
             block = true;
             for = "unix";
