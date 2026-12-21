@@ -1,115 +1,148 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 # ==========================================
-# CONFIGURATION VARIABLES
+# CONFIGURATION
 # ==========================================
-# Battery Capacity Thresholds (%)
-THRESHOLD_LOW=20
-THRESHOLD_VERY_LOW=10
-THRESHOLD_CRIT=5
+# Thresholds (%). Each fires once per discharge cycle.
+CRITICAL_LEVELS=(20 15 10 5 4 3 2 1)
 
-# Notification Titles
-TITLE_CONNECTED="Power Connected"
-TITLE_DISCONNECTED="Power Disconnected"
-TITLE_LOW="Battery Low"
-TITLE_VERY_LOW="Battery Very Low"
-TITLE_CRIT="Battery Critical"
-
-# Notification Messages (printf templates)
-MSG_CONNECTED="Charger Connected ⚡"
-MSG_DISCONNECTED="Charger Disconnected ⚠️"
-MSG_LOW="Battery is at %s%%."
-MSG_VERY_LOW="Battery is at %s%%. Plug in your charger immediately!"
-MSG_CRIT="Battery has dropped to %s%%! Shutting down soon!"
-
-# Volatile State Cache File Location
-STATE_FILE="/run/user/${UID}/battery-checker.state"
+APP_NAME="battery-checker"
+STATE_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/battery-checker.state"
 
 # ==========================================
-# SYSTEM & HARDWARE CHECKS
+# HARDWARE GUARD
 # ==========================================
-# Hardware Guard: Exit silently on desktops without a battery
-if [ ! -d /sys/class/power_supply/BAT0 ]; then
-  exit 0
+BAT_PATH=""
+for p in /sys/class/power_supply/BAT*; do
+  if [ -d "$p" ]; then
+    BAT_PATH="$p"
+    break
+  fi
+done
+[ -n "$BAT_PATH" ] || exit 0
+
+# ==========================================
+# READ CURRENT STATE
+# ==========================================
+CURRENT_STATUS=$(cat "$BAT_PATH/status" 2>/dev/null || echo "Unknown")
+CURRENT_CAPACITY=$(cat "$BAT_PATH/capacity" 2>/dev/null || echo "100")
+# sanitize capacity to integer
+if ! [[ "$CURRENT_CAPACITY" =~ ^[0-9]+$ ]]; then
+  CURRENT_CAPACITY=100
 fi
 
-# Read current physical hardware states
-CURRENT_STATUS=$(cat /sys/class/power_supply/BAT0/status)
-CURRENT_CAPACITY=$(cat /sys/class/power_supply/BAT0/capacity)
+is_on_ac() {
+  case "$1" in
+    Charging|Full|"Not charging") return 0 ;;
+    *) return 1 ;;
+  esac
+}
 
-# Load the previous state if it exists, otherwise initialize tracking states
+CURRENT_AC=0
+if is_on_ac "$CURRENT_STATUS"; then
+  CURRENT_AC=1
+fi
+
+# ==========================================
+# LOAD PREVIOUS STATE
+# ==========================================
+LAST_AC=""
+LAST_STATUS=""
+# per-level notified flags (e.g. NOTIFIED_10=0)
+for lvl in "${CRITICAL_LEVELS[@]}"; do
+  eval "NOTIFIED_${lvl}=0"
+done
+
 if [ -f "$STATE_FILE" ]; then
   # shellcheck source=/dev/null
-  source "$STATE_FILE"
-else
-  LAST_STATUS=""
-  LOW_NOTIFIED=0
-  VERY_LOW_NOTIFIED=0
-  CRIT_NOTIFIED=0
+  source "$STATE_FILE" || true
 fi
 
 STATE_CHANGED=0
 
-# ==========================================
-# CHARGER TRANSITION LOGIC
-# ==========================================
-if [ "$CURRENT_STATUS" != "$LAST_STATUS" ] && [ -n "$LAST_STATUS" ]; then
-  if [ "$CURRENT_STATUS" = "Charging" ]; then
-    notify-send -a "System" -i "battery-charging" "$TITLE_CONNECTED" "$MSG_CONNECTED"
-  elif [ "$CURRENT_STATUS" = "Discharging" ]; then
-    notify-send -a "System" -i "battery-warning" "$TITLE_DISCONNECTED" "$MSG_DISCONNECTED"
+notify_critical() {
+  local level="$1"
+  local title msg
+  if [ "$level" -le 5 ]; then
+    title="Battery Critical"
+    msg="Battery at ${level}%. Plug in now."
+  else
+    title="Battery Low"
+    msg="Battery at ${level}%."
   fi
-  LAST_STATUS="$CURRENT_STATUS"
-  STATE_CHANGED=1
-elif [ -z "$LAST_STATUS" ]; then
-  LAST_STATUS="$CURRENT_STATUS"
+  notify-send -u critical -a "$APP_NAME" -i battery-caution -t 0 "$title" "$msg"
+}
+
+send_osd() {
+  local message="$1"
+  local icon="$2"
+  if command -v swayosd-client >/dev/null 2>&1; then
+    swayosd-client --custom-message "$message" --custom-icon "$icon" >/dev/null 2>&1 || true
+  else
+    # Fallback if OSD unavailable
+    notify-send -u low -a "$APP_NAME" -t 3000 "Power" "$message" || true
+  fi
+}
+
+# ==========================================
+# PLUG / UNPLUG TRANSITION (OSD)
+# ==========================================
+if [ -n "$LAST_AC" ] && [ "$CURRENT_AC" != "$LAST_AC" ]; then
+  if [ "$CURRENT_AC" -eq 1 ]; then
+    send_osd "Power connected" "battery-full-charging-symbolic"
+  else
+    send_osd "Power disconnected" "battery-missing-symbolic"
+  fi
   STATE_CHANGED=1
 fi
+
+# initialize on first run without spamming
+if [ -z "$LAST_AC" ]; then
+  STATE_CHANGED=1
+fi
+
+LAST_AC="$CURRENT_AC"
+LAST_STATUS="$CURRENT_STATUS"
 
 # ==========================================
 # BATTERY THRESHOLD LOGIC
 # ==========================================
-if [ "$CURRENT_STATUS" = "Discharging" ]; then
-  # Tier 3: Critical
-  if [ "$CURRENT_CAPACITY" -le "$THRESHOLD_CRIT" ] && [ "$CRIT_NOTIFIED" -eq 0 ]; then
-    printf -v msg "$MSG_CRIT" "$CURRENT_CAPACITY"
-    notify-send -u critical -a "System" "$TITLE_CRIT" "$msg"
-    CRIT_NOTIFIED=1
-    STATE_CHANGED=1
-
-  # Tier 2: Very Low
-  elif [ "$CURRENT_CAPACITY" -le "$THRESHOLD_VERY_LOW" ] && [ "$CURRENT_CAPACITY" -gt "$THRESHOLD_CRIT" ] && [ "$VERY_LOW_NOTIFIED" -eq 0 ]; then
-    printf -v msg "$MSG_VERY_LOW" "$CURRENT_CAPACITY"
-    notify-send -u critical -a "System" "$TITLE_VERY_LOW" "$msg"
-    VERY_LOW_NOTIFIED=1
-    STATE_CHANGED=1
-
-  # Tier 1: Low
-  elif [ "$CURRENT_CAPACITY" -le "$THRESHOLD_LOW" ] && [ "$CURRENT_CAPACITY" -gt "$THRESHOLD_VERY_LOW" ] && [ "$LOW_NOTIFIED" -eq 0 ]; then
-    printf -v msg "$MSG_LOW" "$CURRENT_CAPACITY"
-    notify-send -u normal -a "System" "$TITLE_LOW" "$msg"
-    LOW_NOTIFIED=1
-    STATE_CHANGED=1
-  fi
-
-# Reset all notifications instantly when charger is connected
-elif [ "$CURRENT_STATUS" = "Charging" ]; then
-  if [ "$LOW_NOTIFIED" -eq 1 ] || [ "$VERY_LOW_NOTIFIED" -eq 1 ] || [ "$CRIT_NOTIFIED" -eq 1 ]; then
-    LOW_NOTIFIED=0
-    VERY_LOW_NOTIFIED=0
-    CRIT_NOTIFIED=0
-    STATE_CHANGED=1
-  fi
+if [ "$CURRENT_AC" -eq 0 ]; then
+  # discharge cycle: notify for each configured level once
+  for lvl in "${CRITICAL_LEVELS[@]}"; do
+    notified_var="NOTIFIED_${lvl}"
+    notified_val="${!notified_var:-0}"
+    if [ "$CURRENT_CAPACITY" -le "$lvl" ] && [ "$notified_val" -eq 0 ]; then
+      notify_critical "$lvl"
+      eval "NOTIFIED_${lvl}=1"
+      STATE_CHANGED=1
+    fi
+  done
+else
+  # on AC: reset notification flags so they can fire next discharge cycle
+  for lvl in "${CRITICAL_LEVELS[@]}"; do
+    notified_var="NOTIFIED_${lvl}"
+    notified_val="${!notified_var:-0}"
+    if [ "$notified_val" -ne 0 ]; then
+      eval "NOTIFIED_${lvl}=0"
+      STATE_CHANGED=1
+    fi
+  done
 fi
 
 # ==========================================
-# SAVE LOGICAL STATES
+# SAVE STATE
 # ==========================================
 if [ "$STATE_CHANGED" -eq 1 ]; then
+  tmp="$(mktemp "${STATE_FILE}.tmp.XXXXXX")"
   {
-    echo "LAST_STATUS=\"$CURRENT_STATUS\""
-    echo "LOW_NOTIFIED=$LOW_NOTIFIED"
-    echo "VERY_LOW_NOTIFIED=$VERY_LOW_NOTIFIED"
-    echo "CRIT_NOTIFIED=$CRIT_NOTIFIED"
-  } >"$STATE_FILE"
+    printf 'LAST_AC=%q\n' "$LAST_AC"
+    printf 'LAST_STATUS=%q\n' "$LAST_STATUS"
+    for lvl in "${CRITICAL_LEVELS[@]}"; do
+      notified_var="NOTIFIED_${lvl}"
+      printf 'NOTIFIED_%s=%q\n' "$lvl" "${!notified_var:-0}"
+    done
+  } > "$tmp"
+  mv "$tmp" "$STATE_FILE"
 fi

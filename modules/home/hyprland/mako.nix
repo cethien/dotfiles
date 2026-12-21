@@ -44,6 +44,13 @@ in {
         default-timeout = 0;
       };
 
+      "app-name=battery-checker" = {
+        anchor = "bottom-center";
+        default-timeout = 0;
+        outer-margin = "0,0,48,0";
+        layer = "overlay";
+      };
+
       "mode=dnd" = {
         invisible = 1;
         default-timeout = 0;
