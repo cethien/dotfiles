@@ -1,86 +1,127 @@
 #!/usr/bin/env bash
 
 SEPARATOR="─"
+
 get_datetime() {
-  TIME=$(date "+%H:%M")
-  DATE=$(date "+%a, %d. %B %Y")
-  echo "󰥔 ${TIME}  ${SEPARATOR}  󰃭 ${DATE}"
+  local time date_str
+  time=$(date "+%H:%M")
+  date_str=$(date "+%a, %d. %B %Y")
+  echo "󰥔 ${time}  ${SEPARATOR}  󰃭 ${date_str}"
 }
 
 get_system_stats() {
-  CPU="󰍛 CPU: $(awk 'NR==1 {usage=($2+$4)*100/($2+$4+$5); printf "%d%%", usage}' /proc/stat)"
-  RAM="󰍛 RAM:  $(free -h | awk '/Mem:/ {print $3 "/" $2}')"
-  echo "${CPU}  ${SEPARATOR}  ${RAM}"
+  local cpu ram
+  cpu="󰍛 CPU: $(awk 'NR==1 {usage=($2+$4)*100/($2+$4+$5); printf "%d%%", usage}' /proc/stat)"
+  ram="󰍛 RAM: $(free -h | awk '/Mem:/ {print $3 "/" $2}')"
+  echo "${cpu}  ${SEPARATOR}  ${ram}"
 }
 
-BAT_PATH="/sys/class/power_supply/BAT0"
-[ -d "$BAT_PATH" ] && HAS_BATTERY=1
+get_battery_path() {
+  for bat in /sys/class/power_supply/BAT*; do
+    [ -d "$bat" ] && { echo "$bat"; return 0; }
+  done
+  return 1
+}
+
 get_battery_status() {
-  BAT_PERCENTAGE=$(cat "$BAT_PATH/capacity")
-  BAT_STATUS=$(cat "$BAT_PATH/status")
+  local bat_path percentage status icons icon index
+  bat_path=$(get_battery_path) || return 0
 
-  BAT_ICONS=("󰂃" "󰁺" "󰁻" "󰁼" "󰁽" "󰁾" "󰁿" "󰂀" "󰂁" "󰁹")
-  BAT_CHARGING_ICON="󰂄"
+  percentage=$(cat "$bat_path/capacity")
+  status=$(cat "$bat_path/status" | tr '[:upper:]' '[:lower:]')
+  icons=("󰂃" "󰁺" "󰁻" "󰁼" "󰁽" "󰁾" "󰁿" "󰂀" "󰂁" "󰁹")
+  index=$((percentage / 10))
+  [ "$index" -gt 9 ] && index=9
 
-  ICON_INDEX=$((BAT_PERCENTAGE / 10))
-  [ "$ICON_INDEX" -ge "${#BAT_ICONS[@]}" ] && ICON_INDEX=$((${#BAT_ICONS[@]} - 1))
-  BAT_ICON=${BAT_ICONS[ICON_INDEX]}
-
-  if [ "$BAT_STATUS" = "charging" ]; then
-    echo "${BAT_CHARGING_ICON} ${BAT_PERCENTAGE}% (charging)"
+  if [ "$status" = "charging" ]; then
+    icon="󰂄"
   else
-    echo "${BAT_ICON} ${BAT_PERCENTAGE}%"
+    icon=${icons[index]}
+  fi
+
+  echo "${icon} ${percentage}%"
+}
+
+has_internet() {
+  if command -v nmcli &>/dev/null; then
+    local connectivity
+    connectivity=$(nmcli -t -f CONNECTIVITY g 2>/dev/null)
+    [ "$connectivity" = "full" ] && return 0
+    [ "$connectivity" = "limited" ] && return 1
+  fi
+  ping -c1 -W1 1.1.1.1 >/dev/null 2>&1
+}
+
+get_vpn_status() {
+  if command -v tailscale &>/dev/null && tailscale status --peers=false &>/dev/null; then
+    echo "󰖂"
   fi
 }
 
 get_network_status() {
-  IFACE=$(ip route | awk '/^default/ {print $5; exit}')
+  local iface ssid signal icon
+  iface=$(ip route | awk '/^default/ {print $5; exit}')
 
-  if [ -z "$IFACE" ]; then
-    echo "󰖪 Disconnected"
+  if [ -z "$iface" ]; then
+    echo "󰖪 no internet"
     return
   fi
 
-  if [[ "$IFACE" == wl* ]]; then
-    SSID=""
-    SIGNAL=0
+  if [[ "$iface" == wl* ]]; then
+    ssid=""
+    signal=0
     if command -v nmcli &>/dev/null; then
-      read -r SSID SIGNAL <<<"$(nmcli -t -f active,ssid,signal dev wifi | awk -F: '$1=="yes"{print $2, $3}')"
+      read -r ssid signal <<<"$(nmcli -t -f active,ssid,signal dev wifi | awk -F: '$1=="yes"{print $2, $3}')"
     fi
 
-    ICON="󰤯" # Weak signal
-    if [ "$SIGNAL" -ge 76 ]; then
-      ICON="󰤥" # Excellent
-    elif [ "$SIGNAL" -ge 51 ]; then
-      ICON="󰤢" # Good
-    elif [ "$SIGNAL" -ge 26 ]; then
-      ICON="󰤟" # Fair
-    fi
-
-    if [ -n "$SSID" ]; then
-      echo "${ICON} $SSID"
+    if [ "$signal" -ge 76 ]; then
+      icon="󰤥"
+    elif [ "$signal" -ge 51 ]; then
+      icon="󰤢"
+    elif [ "$signal" -ge 26 ]; then
+      icon="󰤟"
     else
-      echo "󰖩 $IFACE" # Wifi icon and interface name
+      icon="󰤯"
     fi
-  elif [[ "$IFACE" == en* ]]; then
-    echo "󰈀 $IFACE" # Ethernet
-  else
-    echo "󰓢 $IFACE" # Generic
+
+    if [ -n "$ssid" ]; then
+      echo "${icon} ${ssid}"
+    else
+      echo "󰖩 ${iface}"
+    fi
+    return
+  fi
+
+  # LAN / other: hide interface, only report when no internet
+  if ! has_internet; then
+    echo "󰖪 no internet"
   fi
 }
 
-# Main script logic
-SECTIONS=()
-SECTIONS+=("$(get_datetime)")
+join_parts() {
+  local sep="$1"
+  shift
+  local out="" part
+  for part in "$@"; do
+    [ -z "$part" ] && continue
+    if [ -z "$out" ]; then
+      out="$part"
+    else
+      out="${out}  ${sep}  ${part}"
+    fi
+  done
+  echo "$out"
+}
 
-if [ -n "$HAS_BATTERY" ]; then
-  SECTIONS+=("$(get_battery_status)")
-fi
-SECTIONS+=("$(get_system_stats)")
-SECTIONS+=("$(get_network_status)")
+# Main
+sections=()
+sections+=("$(get_datetime)")
+sections+=("$(get_system_stats)")
 
-SPACE="\n"
-PANEL=$(printf "%s$SPACE" "${SECTIONS[@]}")
-PANEL="${PANEL%"$SPACE"}"
+row3=$(join_parts "$SEPARATOR" "$(get_battery_status)" "$(get_vpn_status)" "$(get_network_status)")
+[ -n "$row3" ] && sections+=("$row3")
 
-notify-send -u low -t 5000 "$PANEL"
+panel=$(printf '%s\n' "${sections[@]}")
+panel=${panel%$'\n'}
+
+notify-send -u low -t 5000 "$panel"
