@@ -69,7 +69,8 @@
 in {
   config = mkIf config.programs.neovim.enable {
     programs.neovim = {
-      package = pkgs-unstable.neovim-unwrapped;
+      # pinned to stable: unstable 0.13.0 + stable wrapNeovimUnstable mismatch breaks the wrapper (nvim.desktop rename)
+      package = pkgs.neovim-unwrapped;
       viAlias = true;
       vimAlias = true;
       inherit extraPackages plugins initLua;

@@ -11,7 +11,7 @@
   pkg =
     if cfg.vesktop.enable
     then pkgs.vesktop
-    else config.programs.nixcord.discord.package;
+    else cfg.discord.electron.package;
 
   bin =
     if cfg.vesktop.enable
@@ -42,8 +42,10 @@ in {
     ];
 
     programs.nixcord = {
-      discord.enable = !cfg.vesktop.enable;
-      discord.vencord.enable = true;
+      discord.electron = {
+        enable = !cfg.vesktop.enable;
+        clientMod = "vencord";
+      };
 
       vesktop.settings = {
         discordBranch = "stable";
