@@ -62,7 +62,6 @@ in {
       };
     };
 
-    sops.secrets."gmx_password" = {};
     sops.secrets."gmx_app_password" = {};
     accounts = let
       thunderbird = {
@@ -107,10 +106,17 @@ in {
           port = 993;
           tls.enable = true;
         };
-        passwordCommand = "cat ${config.sops.secrets."gmx_password".path}";
+        passwordCommand = "cat ${config.sops.secrets."gmx_app_password".path}";
 
         primary = true;
         msmtp.enable = true;
+        aerc = {
+          enable = true;
+          extraAccounts = {
+            "enable-folders-sort" = true;
+            "folders-sort" = "INBOX,Drafts,Junk,Sent,Trash";
+          };
+        };
         inherit thunderbird;
       };
     };
