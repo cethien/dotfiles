@@ -118,6 +118,15 @@ CHOICE=$(printf "%s\n" "${MENU_ITEMS[@]}" | fzf --prompt="network > " "${PREVIEW
 CMD="${ACTIONS[$CHOICE]}"
 TYPE="${ACTION_TYPES[$CHOICE]}"
 
+swayosd_notify() {
+	local message="$1" icon="$2"
+	if command -v swayosd-client >/dev/null 2>&1; then
+		swayosd-client --custom-message "$message" --custom-icon "$icon" >/dev/null 2>&1 || true
+	else
+		notify-send -u low "network" "$message" || true
+	fi
+}
+
 case "$TYPE" in
 "exec")
 	exec "$CMD"
@@ -128,6 +137,15 @@ case "$TYPE" in
 	read -n 1 -s -r -p "Press any key to continue..."
 	;;
 "silent")
-	eval "$CMD" && notify-send "network" "$CHOICE"
+	if eval "$CMD"; then
+		case "$CHOICE" in
+		*"enable tailscale"*) swayosd_notify "Tailscale enabled" "network-vpn-symbolic" ;;
+		*"disable tailscale"*) swayosd_notify "Tailscale disabled" "network-vpn-disabled-symbolic" ;;
+		*"login to tailscale"*) swayosd_notify "Tailscale login started" "network-vpn-symbolic" ;;
+		*) swayosd_notify "$CHOICE" "network-transmit-receive-symbolic" ;;
+		esac
+	else
+		swayosd_notify "Action failed: $CHOICE" "dialog-error-symbolic"
+	fi
 	;;
 esac
