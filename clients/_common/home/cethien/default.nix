@@ -63,7 +63,7 @@ in {
     };
 
     sops.secrets."gmx_password" = {};
-    sops.secrets."gmx_app_password_tidemail" = {};
+    sops.secrets."gmx_app_password" = {};
     accounts = let
       thunderbird = {
         enable = true;
@@ -111,8 +111,6 @@ in {
 
         primary = true;
         msmtp.enable = true;
-        tidemail.enable = true;
-        tidemail.passwordSecret = "gmx_app_password_tidemail";
         inherit thunderbird;
       };
     };
