@@ -26,6 +26,12 @@
       tmux attach-session -t "$SESSION_NAME"
     fi
   '';
+
+  tmux-vpn-status = pkgs.writeShellScriptBin "tmux-vpn-status" ''
+    if command -v tailscale >/dev/null 2>&1 && tailscale status --peers=false >/dev/null 2>&1; then
+      printf '󰖂 '
+    fi
+  '';
 in {
   imports = [
     ./tmux-keybindings.nix
@@ -66,8 +72,9 @@ in {
         {
           plugin = sysstat;
           extraConfig = ''
+            set -g status-interval 5
             set -g status-left-length 160
-            set -g status-left '#[fg=#{?client_prefix,black,green},bg=#{?client_prefix,green,default}] #S #[default] #{online_status}'
+            set -g status-left '#[fg=#{?client_prefix,black,green},bg=#{?client_prefix,green,default}] #(${tmux-vpn-status}/bin/tmux-vpn-status)#S #[default] #{online_status}'
             set -g status-right-length 160
             set -g status-right '#{sysstat_cpu} - #{sysstat_mem} | %H:%M#{battery_icon}'
 
@@ -80,7 +87,7 @@ in {
           plugin = online-status;
           extraConfig = ''
             set -g @online_icon ' '
-            set -g @offline_icon '#[fg=orange]NET_DOWN#[default]'
+            set -g @offline_icon '#[fg=orange]NET_DOWN#[default] '
           '';
         }
 
