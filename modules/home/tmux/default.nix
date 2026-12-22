@@ -28,24 +28,19 @@
   '';
 
   tmux-net-status = pkgs.writeShellScriptBin "tmux-net-status" ''
-    export PATH="${lib.makeBinPath [config.services.network-status.package pkgs.jq pkgs.coreutils]}:$PATH"
-    status_json="$(network-status 2>/dev/null)" || exit 0
+        export PATH="${lib.makeBinPath [config.services.network-status.package pkgs.jq pkgs.coreutils]}:$PATH"
+        status_json="$(network-status 2>/dev/null)" || exit 0
 
-    code="$(printf '%s' "$status_json" | jq -r '.code // ""')"
-    ts="$(printf '%s' "$status_json" | jq -r '.tailscale // "down"')"
+        code="$(printf '%s' "$status_json" | jq -r '.code // ""')"
+        ts="$(printf '%s' "$status_json" | jq -r '.tailscale // "down"')"
 
-    case "''${1:---net}" in
-      --vpn)
-        [ "$ts" = "up" ] && printf '󰖂 '
-        ;;
-      --net)
+    		[ "$ts" = "up" ] && printf '#[fg=cyan]VPN#[default] '
         case "$code" in
           OK|"") ;;
           NO_NET|NO_WAN|LAN_DEGRADED|VPN_ONLY) printf '#[fg=orange]%s#[default] ' "$code" ;;
           *) printf '#[fg=orange]%s#[default] ' "$code" ;;
         esac
-        ;;
-    esac
+
   '';
 in {
   imports = [
@@ -89,7 +84,7 @@ in {
           extraConfig = ''
             set -g status-interval 5
             set -g status-left-length 160
-            set -g status-left '#[fg=#{?client_prefix,black,green},bg=#{?client_prefix,green,default}] #(${tmux-net-status}/bin/tmux-net-status --vpn)#S #[default] #(${tmux-net-status}/bin/tmux-net-status --net)'
+            set -g status-left '#[fg=#{?client_prefix,black,green},bg=#{?client_prefix,green,default}] #S #[default] #(${tmux-net-status}/bin/tmux-net-status)'
             set -g status-right-length 160
             set -g status-right '#{sysstat_cpu} - #{sysstat_mem} | %H:%M#{battery_icon}'
 
