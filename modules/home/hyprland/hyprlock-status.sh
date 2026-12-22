@@ -1,42 +1,45 @@
 #!/usr/bin/env bash
 
-# --- TAILSCALE ---
+# --- NETWORK / VPN (from central checker) ---
 TS_LABEL=""
-if command -v tailscale &>/dev/null; then
-	if tailscale status --peers=false &>/dev/null; then
+NET_LABEL=""
+
+if command -v network-status >/dev/null 2>&1; then
+	status_json="$(network-status 2>/dev/null || echo '{}')"
+	code="$(printf '%s' "$status_json" | jq -r '.code // ""')"
+	ts="$(printf '%s' "$status_json" | jq -r '.tailscale // "down"')"
+	wifi_ssid="$(printf '%s' "$status_json" | jq -r '.wifi.ssid // ""')"
+	wifi_signal="$(printf '%s' "$status_json" | jq -r '.wifi.signal // 0')"
+
+	[ "$ts" = "up" ] && TS_LABEL="󰖂"
+
+	case "$code" in
+	OK)
+		if [ -n "$wifi_ssid" ] && [ "$wifi_ssid" != "null" ]; then
+			if [ "$wifi_signal" -ge 76 ]; then icon="󰤥"
+			elif [ "$wifi_signal" -ge 51 ]; then icon="󰤢"
+			elif [ "$wifi_signal" -ge 26 ]; then icon="󰤟"
+			else icon="󰤯"; fi
+			NET_LABEL="$icon $wifi_ssid"
+		fi
+		;;
+	VPN_ONLY) NET_LABEL="󰖪 VPN only" ;;
+	NO_NET) NET_LABEL="󰖪 no network" ;;
+	NO_WAN) NET_LABEL="󰖪 no internet" ;;
+	LAN_DEGRADED) NET_LABEL="󰖪 LAN degraded" ;;
+	"") ;;
+	*) NET_LABEL="󰖪 $code" ;;
+	esac
+else
+	# Fallback if checker not installed
+	if command -v tailscale &>/dev/null && tailscale status --peers=false &>/dev/null; then
 		TS_LABEL="󰖂"
 	fi
-fi
-
-# --- NETWORK (WLAN) ---
-NET_LABEL=""
-WLAN_IFACE=$(ls /sys/class/net | grep '^wl' | head -n 1)
-
-if [ -n "$WLAN_IFACE" ]; then
-	CURRENT_IFACE=$(ip route | grep '^default' | awk '{print $5; exit}')
-
-	if [ "$CURRENT_IFACE" = "$WLAN_IFACE" ]; then
-		WIFI_INFO=$(nmcli -t -f active,ssid,signal dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2":"$3}')
-		SSID=$(echo "$WIFI_INFO" | cut -d: -f1)
-		SIGNAL=$(echo "$WIFI_INFO" | cut -d: -f2)
-
-		[ -z "$SSID" ] && SSID="$WLAN_IFACE"
-		[ -z "$SIGNAL" ] && SIGNAL=0
-
-		# Signal strength icons
-		if ((SIGNAL >= 75)); then
-			icon="󰤟"
-		elif ((SIGNAL >= 50)); then
-			icon="󰤢"
-		elif ((SIGNAL >= 25)); then
-			icon="󰤥"
-		else
-			icon="󰤨"
-		fi
-
-		NET_LABEL="${icon} ${SSID}"
-	else
-		NET_LABEL="󰖪 disconnected"
+	iface=$(ip route | awk '/^default/ {print $5; exit}')
+	if [ -z "$iface" ]; then
+		NET_LABEL="󰖪 no network"
+	elif ! ping -c1 -W1 1.1.1.1 >/dev/null 2>&1; then
+		NET_LABEL="󰖪 no internet"
 	fi
 fi
 

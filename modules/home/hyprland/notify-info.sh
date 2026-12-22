@@ -42,62 +42,6 @@ get_battery_status() {
   echo "${icon} ${percentage}%"
 }
 
-has_internet() {
-  if command -v nmcli &>/dev/null; then
-    local connectivity
-    connectivity=$(nmcli -t -f CONNECTIVITY g 2>/dev/null)
-    [ "$connectivity" = "full" ] && return 0
-    [ "$connectivity" = "limited" ] && return 1
-  fi
-  ping -c1 -W1 1.1.1.1 >/dev/null 2>&1
-}
-
-get_vpn_status() {
-  if command -v tailscale &>/dev/null && tailscale status --peers=false &>/dev/null; then
-    echo "󰖂"
-  fi
-}
-
-get_network_status() {
-  local iface ssid signal icon
-  iface=$(ip route | awk '/^default/ {print $5; exit}')
-
-  if [ -z "$iface" ]; then
-    echo "󰖪 no internet"
-    return
-  fi
-
-  if [[ "$iface" == wl* ]]; then
-    ssid=""
-    signal=0
-    if command -v nmcli &>/dev/null; then
-      read -r ssid signal <<<"$(nmcli -t -f active,ssid,signal dev wifi | awk -F: '$1=="yes"{print $2, $3}')"
-    fi
-
-    if [ "$signal" -ge 76 ]; then
-      icon="󰤥"
-    elif [ "$signal" -ge 51 ]; then
-      icon="󰤢"
-    elif [ "$signal" -ge 26 ]; then
-      icon="󰤟"
-    else
-      icon="󰤯"
-    fi
-
-    if [ -n "$ssid" ]; then
-      echo "${icon} ${ssid}"
-    else
-      echo "󰖩 ${iface}"
-    fi
-    return
-  fi
-
-  # LAN / other: hide interface, only report when no internet
-  if ! has_internet; then
-    echo "󰖪 no internet"
-  fi
-}
-
 join_parts() {
   local sep="$1"
   shift
@@ -118,7 +62,40 @@ sections=()
 sections+=("$(get_datetime)")
 sections+=("$(get_system_stats)")
 
-row3=$(join_parts "$SEPARATOR" "$(get_battery_status)" "$(get_vpn_status)" "$(get_network_status)")
+# Network status from central checker (JSON -> presentation)
+status_json='{}'
+if command -v network-status >/dev/null 2>&1; then
+  status_json="$(network-status 2>/dev/null || echo '{}')"
+fi
+
+code="$(printf '%s' "$status_json" | jq -r '.code // ""')"
+ts="$(printf '%s' "$status_json" | jq -r '.tailscale // "down"')"
+wifi_ssid="$(printf '%s' "$status_json" | jq -r '.wifi.ssid // ""')"
+wifi_signal="$(printf '%s' "$status_json" | jq -r '.wifi.signal // 0')"
+
+net_part=""
+ts_part=""
+[ "$ts" = "up" ] && ts_part="󰖂"
+
+case "$code" in
+  OK)
+    if [ -n "$wifi_ssid" ] && [ "$wifi_ssid" != "null" ]; then
+      if [ "$wifi_signal" -ge 76 ]; then icon="󰤥"
+      elif [ "$wifi_signal" -ge 51 ]; then icon="󰤢"
+      elif [ "$wifi_signal" -ge 26 ]; then icon="󰤟"
+      else icon="󰤯"; fi
+      net_part="$icon $wifi_ssid"
+    fi
+    ;;
+  VPN_ONLY) net_part="󰖪 VPN only" ;;
+  NO_NET) net_part="󰖪 no network" ;;
+  NO_WAN) net_part="󰖪 no internet" ;;
+  LAN_DEGRADED) net_part="󰖪 LAN degraded" ;;
+  "") ;;
+  *) net_part="󰖪 $code" ;;
+esac
+
+row3=$(join_parts "$SEPARATOR" "$(get_battery_status)" "$ts_part" "$net_part")
 [ -n "$row3" ] && sections+=("$row3")
 
 panel=$(printf '%s\n' "${sections[@]}")

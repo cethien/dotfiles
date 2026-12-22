@@ -38,7 +38,10 @@
   halign = "center";
   valign = "center";
 
-  statusScript = "${pkgs.writeShellScriptBin "hyprlock-status" (builtins.readFile ./hyprlock-status.sh)}/bin/hyprlock-status";
+  statusScript = "${pkgs.writeShellScriptBin "hyprlock-status" ''
+    export PATH="${lib.makeBinPath [config.services.network-status.package pkgs.jq pkgs.iproute2 pkgs.gawk pkgs.coreutils pkgs.iputils pkgs.procps]}:$PATH"
+    ${builtins.readFile ./hyprlock-status.sh}
+  ''}/bin/hyprlock-status";
   quotesScript = "${pkgs.writeShellScriptBin "hyprlock-quotes" (builtins.readFile ./hyprlock-quotes.sh)}/bin/hyprlock-quotes";
 in {
   options.programs.hyprlock.monitor = lib.mkOption {

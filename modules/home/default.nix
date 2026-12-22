@@ -39,6 +39,7 @@
     ./newnote.nix
     ./utils.nix
     ./utils-net.nix
+    ./network-status.nix
     ./utils-mail.nix
     ./utils-remote.nix
     ./utils-qol.nix

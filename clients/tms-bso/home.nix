@@ -28,6 +28,8 @@ in {
 
   services.davmail.enable = true;
 
+  services.network-status.enableLanDegradedCheck = true;
+
   programs = {
     dbeaver.enable = true;
     slack.enable = true;

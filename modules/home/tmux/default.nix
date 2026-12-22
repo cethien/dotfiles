@@ -27,10 +27,25 @@
     fi
   '';
 
-  tmux-vpn-status = pkgs.writeShellScriptBin "tmux-vpn-status" ''
-    if command -v tailscale >/dev/null 2>&1 && tailscale status --peers=false >/dev/null 2>&1; then
-      printf '󰖂 '
-    fi
+  tmux-net-status = pkgs.writeShellScriptBin "tmux-net-status" ''
+    export PATH="${lib.makeBinPath [config.services.network-status.package pkgs.jq pkgs.coreutils]}:$PATH"
+    status_json="$(network-status 2>/dev/null)" || exit 0
+
+    code="$(printf '%s' "$status_json" | jq -r '.code // ""')"
+    ts="$(printf '%s' "$status_json" | jq -r '.tailscale // "down"')"
+
+    case "''${1:---net}" in
+      --vpn)
+        [ "$ts" = "up" ] && printf '󰖂 '
+        ;;
+      --net)
+        case "$code" in
+          OK|"") ;;
+          NO_NET|NO_WAN|LAN_DEGRADED|VPN_ONLY) printf '#[fg=orange]%s#[default] ' "$code" ;;
+          *) printf '#[fg=orange]%s#[default] ' "$code" ;;
+        esac
+        ;;
+    esac
   '';
 in {
   imports = [
@@ -74,20 +89,12 @@ in {
           extraConfig = ''
             set -g status-interval 5
             set -g status-left-length 160
-            set -g status-left '#[fg=#{?client_prefix,black,green},bg=#{?client_prefix,green,default}] #(${tmux-vpn-status}/bin/tmux-vpn-status)#S #[default] #{online_status}'
+            set -g status-left '#[fg=#{?client_prefix,black,green},bg=#{?client_prefix,green,default}] #(${tmux-net-status}/bin/tmux-net-status --vpn)#S #[default] #(${tmux-net-status}/bin/tmux-net-status --net)'
             set -g status-right-length 160
             set -g status-right '#{sysstat_cpu} - #{sysstat_mem} | %H:%M#{battery_icon}'
 
             set -g @sysstat_cpu_view_tmpl 'CPU #{cpu.pused}'
             set -g @sysstat_mem_view_tmpl 'MEM #{mem.used}/#{mem.total}'
-          '';
-        }
-
-        {
-          plugin = online-status;
-          extraConfig = ''
-            set -g @online_icon ' '
-            set -g @offline_icon '#[fg=orange]NET_DOWN#[default] '
           '';
         }
 
