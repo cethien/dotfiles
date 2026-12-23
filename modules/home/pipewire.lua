@@ -48,32 +48,28 @@ hl.bind("SUPER + F9", toggle_afk, { locked = true })
 
 local function apply_focused_action(action, amount)
 	local active_window = hl.get_active_window()
-
-	if active_window and active_window.pid then
-		local shell_cmd = string.format(
-			[=[ pw-dump | jq '.[] | select(.info.props["application.process.id"] == %d) | .id' ]=],
-			active_window.pid
-		)
-
-		local handle = io.popen(shell_cmd)
-		if handle then
-			for node_id in handle:lines() do
-				if tonumber(node_id) then
-					local cmd
-					if action == "volume" then
-						cmd = string.format("wpctl set-volume -l 1.0 %s %s", node_id, amount)
-					elseif action == "mute" then
-						cmd = string.format("wpctl set-mute %s toggle", node_id)
-					end
-
-					if cmd then
-						os.execute(cmd)
-					end
-				end
-			end
-			handle:close()
-		end
+	if not (active_window and active_window.pid) then
+		return
 	end
+
+	local op
+	if action == "volume" then
+		op = string.format([[wpctl set-volume -l 1.0 "$id" %s]], amount)
+	elseif action == "mute" then
+		op = [[wpctl set-mute "$id" toggle]]
+	else
+		return
+	end
+
+	-- Async: pw-dump|jq + blocking io.popen/os.execute stall Hyprland's input
+	-- thread; on rapid knob repeats this freezes games. Fire-and-forget.
+	local pid = active_window.pid
+	local cmd = string.format(
+		[[pw-dump 2>/dev/null | jq -r '.[] | select(.info.props["application.process.id"] == %d) | .id' | while IFS= read -r id; do [ -n "$id" ] && %s; done >/dev/null 2>&1 &]],
+		pid,
+		op
+	)
+	os.execute(cmd)
 end
 
 -- Focus volume & mute controls
