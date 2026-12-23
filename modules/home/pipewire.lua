@@ -10,7 +10,7 @@ local function toggle_mic()
 	swayosd("--input-volume mute-toggle")
 end
 hl.bind("XF86AudioMicMute", toggle_mic, { locked = true })
-hl.bind("ALT + XF86AudioMute", toggle_mic, { locked = true })
+hl.bind("SUPER + ALT + XF86AudioMute", toggle_mic, { locked = true })
 hl.bind("SUPER + ALT + F9", toggle_mic, { locked = true })
 
 local function toggle_speakers()
