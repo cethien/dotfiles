@@ -65,7 +65,6 @@ in {
     renoise.enable = true;
 
     thunderbird.enable = true;
-    thunderbird.autostart = true;
     libreoffice.enable = true;
 
     zen-browser = import ./zen-browser.nix {inherit config pkgs;};

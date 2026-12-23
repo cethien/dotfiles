@@ -35,7 +35,6 @@ in {
     slack.enable = true;
     slack.autostart = true;
     thunderbird.enable = true;
-    thunderbird.autostart = false;
     libreoffice.enable = true;
 
     zen-browser = import ./home/zen-browser.nix {inherit config pkgs;};
