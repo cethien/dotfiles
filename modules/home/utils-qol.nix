@@ -106,19 +106,78 @@
   burnIso = pkgs.writeShellScriptBin "burn-iso" ''
     set -euo pipefail
 
-    iso="''${1:?usage: burn-iso <image.iso>}"
+    iso="''${1:?usage: burn-iso <image.iso> [device]}"
+    [ -f "$iso" ] || { printf 'burn-iso: not a file: %s\n' "$iso" >&2; exit 1; }
     base=$(${pkgs.coreutils}/bin/basename "$iso")
     lower=$(printf '%s' "$base" | ${pkgs.coreutils}/bin/tr '[:upper:]' '[:lower:]')
 
     case "$lower" in
       win*.iso|*windows*.iso)
-        dev=$(${pkgs.util-linux}/bin/lsblk -dpno NAME,SIZE,MODEL,TYPE \
-          | ${pkgs.gawk}/bin/awk '$NF=="disk" && $1 ~ /^\/dev\/sd/{ $NF=""; sub(/[[:space:]]+$/,""); print }' \
-          | ${lib.getExe pkgs-unstable.gum} choose --header="Select target device (WILL BE WIPED)") || exit 1
+        dev="''${2:-}"
+        if [ -z "$dev" ]; then
+          choices=$(${pkgs.util-linux}/bin/lsblk -dpno NAME,SIZE,MODEL,TYPE \
+            | ${pkgs.gawk}/bin/awk '$NF=="disk" && $1 ~ /^\/dev\/(sd|mmcblk|vd)/ { $NF=""; sub(/[[:space:]]+$/,""); print }')
+          [ -n "$choices" ] || { printf 'burn-iso: no removable/USB disks found (looking for /dev/sd*, /dev/mmcblk*, /dev/vd*). Pass device explicitly: burn-iso <image.iso> /dev/sdX\n' >&2; exit 1; }
+          dev=$(printf '%s\n' "$choices" \
+            | ${lib.getExe pkgs-unstable.gum} choose --header="Select target device (WILL BE WIPED)") || exit 1
+        fi
         dev=$(printf '%s' "$dev" | ${pkgs.gawk}/bin/awk '{print $1}')
-        [ -n "$dev" ] || exit 1
+        [ -b "$dev" ] || { printf 'burn-iso: not a block device: %s\n' "$dev" >&2; exit 1; }
         ${lib.getExe pkgs-unstable.gum} confirm "Wipe $dev and write '$base' as Windows (NTFS)?"
-        exec sudo ${lib.getExe pkgs-unstable.woeusb} --device "$iso" "$dev" --target-filesystem NTFS
+
+        unmount_dev() {
+          for part in $(${pkgs.util-linux}/bin/lsblk -lnpo NAME "$dev" | ${pkgs.coreutils}/bin/tac); do
+            sudo ${pkgs.util-linux}/bin/umount "$part" 2>/dev/null || true
+            sudo ${pkgs.util-linux}/bin/umount -l "$part" 2>/dev/null || true
+          done
+        }
+
+        # woeusb fails with "device busy" if target partitions are mounted/auto-remounted
+        unmount_dev
+        sudo -v
+
+        # desktop automounters (udisks2/GVFS) may remount the fresh NTFS partition while
+        # woeusb is running. Keep unmounting host mounts of the target device, but run
+        # woeusb in a private mount namespace so this watcher can't disturb its own mounts.
+        sudo ${pkgs.util-linux}/bin/findmnt -rn -o SOURCE,TARGET >/dev/null # prime sudo
+        stopfile=$(${pkgs.coreutils}/bin/mktemp -u)
+        sudo ${pkgs.runtimeShell} -c '
+          dev="$1"; findmnt="$2"; umount="$3"; stopfile="$4"
+          while [ ! -f "$stopfile" ]; do
+            "$findmnt" -rn -o SOURCE,TARGET | while read -r src mnt; do
+              case "$src" in
+                "$dev"*|"$dev"p*)
+                  "$umount" "$mnt" 2>/dev/null || "$umount" -l "$mnt" 2>/dev/null || true
+                  ;;
+              esac
+            done
+            sleep 0.2
+          done
+        ' -- "$dev" "${pkgs.util-linux}/bin/findmnt" "${pkgs.util-linux}/bin/umount" "$stopfile" &
+        watcher=$!
+        log=$(${pkgs.coreutils}/bin/mktemp)
+        cleanup() {
+          : >"$stopfile" 2>/dev/null || true
+          wait "$watcher" 2>/dev/null || true
+          rm -f "$log" "$stopfile"
+        }
+        trap cleanup EXIT
+
+        set +e
+        sudo ${pkgs.util-linux}/bin/unshare --mount --propagation private -- \
+          ${lib.getExe pkgs-unstable.woeusb-ng} --device "$iso" "$dev" --target-filesystem NTFS 2>&1 | ${pkgs.coreutils}/bin/tee "$log"
+        status=''${PIPESTATUS[0]}
+        set -e
+        had_error=0
+        ${pkgs.gnugrep}/bin/grep -q "^ERROR:" "$log" && had_error=1 || true
+        cleanup
+        trap - EXIT
+
+        if [ "$status" -ne 0 ] || [ "$had_error" -eq 1 ]; then
+          printf '\nwoeusb-ng failed (exit %s). Press Enter to close...' "$status" >&2
+          read -r _ || true
+          exit "''${status:-1}"
+        fi
         ;;
       *)
         exec ${lib.getExe pkgs-unstable.caligula} burn "$iso" --root=always -f -z=none -s=skip
@@ -182,7 +241,7 @@ in {
         burn-iso = [
           {
             run = ''${lib.getExe burnIso} %s1'';
-            desc = "Burn disk image (auto: caligula/woeusb)";
+            desc = "Burn disk image (auto: caligula/woeusb-ng)";
             block = true;
             for = "unix";
           }
@@ -233,12 +292,13 @@ in {
 
     home.packages = with pkgs-unstable; [
       freeze
+      burnIso
 
       systemctl-tui
       bluetui
 
       caligula
-      woeusb
+      # woeusb-ng intentionally not in PATH/profile (avoids GUI desktop entry); burn-iso calls it by absolute path.
 
       # slides
       slides
