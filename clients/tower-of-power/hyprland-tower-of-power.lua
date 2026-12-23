@@ -83,3 +83,20 @@ hl.config({
 hl.on("hyprland.start", function()
 	hl.exec_cmd("xrandr --output DP-1 --primary")
 end)
+
+-- System-wide audio bindings
+hl.bind("SUPER + XF86AudioRaiseVolume", hl.audio.raise_volume, { locked = true })
+hl.bind("SUPER + XF86AudioLowerVolume", hl.audio.lower_volume, { locked = true })
+hl.bind("SUPER + XF86AudioMute", hl.audio.toggle_speakers, { locked = true })
+hl.bind("SUPER + ALT + XF86AudioMute", hl.audio.toggle_mic, { locked = true })
+hl.bind("SUPER + SHIFT + XF86AudioMute", hl.audio.toggle_afk, { locked = true })
+
+hl.bind("XF86AudioRaiseVolume", function()
+	hl.audio.focused_action("volume", "5%+")
+end)
+hl.bind("XF86AudioLowerVolume", function()
+	hl.audio.focused_action("volume", "5%-")
+end)
+hl.bind("XF86AudioMute", function()
+	hl.audio.focused_action("mute")
+end)

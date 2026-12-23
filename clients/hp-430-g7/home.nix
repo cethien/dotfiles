@@ -14,16 +14,7 @@ in {
   services.syncthing.enable = true;
 
   stylix.image = ../_common/home/wallpapers/boy_and_cat_sitting_on_stairs.jpeg;
-  wayland.windowManager.hyprland.extraLuaFiles."50-hp-430-g7" =
-    # lua
-    ''
-      hl.monitor({
-          output = "eDP-1",
-          mode = "1920x1080@60",
-          position = "0x0",
-          scale = 1,
-      })
-    '';
+  wayland.windowManager.hyprland.extraLuaFiles."50-hp-430-g7".content = ./hyprland-hp-430-g7.lua;
   programs.hyprlock.monitor = "eDP-1";
 
   home.packages = with pkgs; [

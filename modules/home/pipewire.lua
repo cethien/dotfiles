@@ -1,25 +1,25 @@
--- Global volume controls via SwayOSD (Super + Volume keys)
-hl.bind("SUPER + XF86AudioRaiseVolume", function()
-	swayosd("--output-volume raise")
-end)
-hl.bind("SUPER + XF86AudioLowerVolume", function()
-	swayosd("--output-volume lower")
-end)
+-- Shared PipeWire / SwayOSD audio helpers (library only, no bindings).
+-- Keybindings live in each client's hyprland-*.lua file.
 
-local function toggle_mic()
+hl.audio = {}
+
+function hl.audio.raise_volume()
+	swayosd("--output-volume raise")
+end
+
+function hl.audio.lower_volume()
+	swayosd("--output-volume lower")
+end
+
+function hl.audio.toggle_mic()
 	swayosd("--input-volume mute-toggle")
 end
-hl.bind("XF86AudioMicMute", toggle_mic, { locked = true })
-hl.bind("SUPER + ALT + XF86AudioMute", toggle_mic, { locked = true })
-hl.bind("SUPER + ALT + F9", toggle_mic, { locked = true })
 
-local function toggle_speakers()
+function hl.audio.toggle_speakers()
 	swayosd("--output-volume mute-toggle")
 end
-hl.bind("SUPER + XF86AudioMute", toggle_speakers, { locked = true })
-hl.bind("SUPER + SHIFT + F9", toggle_speakers, { locked = true })
 
-local function toggle_afk()
+function hl.audio.toggle_afk()
 	local mic_handle = io.popen("wpctl get-volume @DEFAULT_AUDIO_SOURCE@")
 	local spk_handle = io.popen("wpctl get-volume @DEFAULT_AUDIO_SINK@")
 	local mic_res = mic_handle and mic_handle:read("*a") or ""
@@ -42,11 +42,7 @@ local function toggle_afk()
 	end
 end
 
--- AFK Mute mappings
-hl.bind("SUPER + SHIFT + XF86AudioMute", toggle_afk, { locked = true })
-hl.bind("SUPER + F9", toggle_afk, { locked = true })
-
-local function apply_focused_action(action, amount)
+function hl.audio.focused_action(action, amount)
 	local active_window = hl.get_active_window()
 	if not (active_window and active_window.pid) then
 		return
@@ -71,14 +67,3 @@ local function apply_focused_action(action, amount)
 	)
 	os.execute(cmd)
 end
-
--- Focus volume & mute controls
-hl.bind("XF86AudioRaiseVolume", function()
-	apply_focused_action("volume", "5%+")
-end)
-hl.bind("XF86AudioLowerVolume", function()
-	apply_focused_action("volume", "5%-")
-end)
-hl.bind("XF86AudioMute", function()
-	apply_focused_action("mute")
-end)

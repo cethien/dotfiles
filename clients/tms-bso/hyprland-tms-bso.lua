@@ -36,3 +36,10 @@ hl.config({
 })
 
 hl.bind("SUPER + F12", hl.dsp.exec_cmd("slack"))
+
+-- System-wide audio bindings
+hl.bind("XF86AudioMicMute", hl.audio.toggle_mic, { locked = true })
+hl.bind("XF86AudioRaiseVolume", hl.audio.raise_volume, { locked = true })
+hl.bind("XF86AudioLowerVolume", hl.audio.lower_volume, { locked = true })
+hl.bind("XF86AudioMute", hl.audio.toggle_speakers, { locked = true })
+
