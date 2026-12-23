@@ -53,10 +53,6 @@ if ip route get 1.1.1.1 >/dev/null 2>&1; then
 	IS_CONNECTED="1"
 fi
 
-if [ -z "$IS_CONNECTED" ] && [ -n "$HAS_WIFI_DEV" ]; then
-	exec impala
-fi
-
 declare -A ACTIONS
 declare -A ACTION_TYPES
 MENU_ITEMS=()
@@ -68,7 +64,7 @@ add_opt() {
 	ACTION_TYPES["$label"]="$type"
 }
 
-if command -v tailscale >/dev/null; then
+if [ -n "$IS_CONNECTED" ] && command -v tailscale >/dev/null; then
 	TS_STATUS=$(tailscale status --json 2>/dev/null | jq -r '.BackendState' 2>/dev/null)
 	case "$TS_STATUS" in
 	"NeedsLogin") add_opt "󰍂 login to tailscale" "sudo tailscale login" "silent" ;;
