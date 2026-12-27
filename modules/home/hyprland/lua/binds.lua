@@ -21,26 +21,7 @@ end
 hl.bind("SUPER + J", toggleLayout)
 
 -- Core Window Management
-local close_or_hide = function()
-	local active_w = hl.get_active_window()
-	if not active_w then
-		return
-	end
-
-	for pattern in pairs(hl_persistent_apps) do
-		if string.find(active_w.class, pattern) then
-			hl.dispatch(hl.dsp.window.move({
-				workspace = "special:shadow_realm",
-				window = "address:" .. active_w.address,
-				follow = false,
-			}))
-			return
-		end
-	end
-
-	hl.dispatch(hl.dsp.window.close())
-end
-hl.bind("SUPER + Q", close_or_hide)
+hl.bind("SUPER + Q", hl.dsp.window.close())
 
 hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))

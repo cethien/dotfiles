@@ -7,18 +7,20 @@
 }: let
   inherit (lib) mkIf mkEnableOption;
   cfg = config.programs.thunderbird;
+  systemctl = lib.getExe' pkgs.systemd "systemctl";
 
-  autostartScript = pkgs.writeShellScriptBin "thunderbird-autostart" ''
-    hyprctl eval 'hl.dispatch(hl.dsp.exec_cmd("thunderbird", {workspace = "special:shadow_realm silent"}))'
+  # Thunderbird allows only one instance per profile: while --headless holds
+  # the profile lock, a plain `thunderbird` call is forwarded to it and no
+  # window opens. Stop headless before launching the GUI, then resume it.
+  launch = pkgs.writeShellScriptBin "thunderbird-launch" ''
+    ${lib.optionalString cfg.autostart "${systemctl} --user stop thunderbird-headless.service"}
+    ${cfg.package}/bin/thunderbird "$@"
+    status=$?
+    ${lib.optionalString cfg.autostart "${systemctl} --user start thunderbird-headless.service"}
+    exit "$status"
   '';
-
-  autostartFile = pkgs.makeDesktopItem {
-    name = "thunderbird-autostart";
-    exec = "${autostartScript}/bin/thunderbird-autostart";
-    desktopName = "Thunderbird (Autostart)";
-  };
 in {
-  options.programs.thunderbird.autostart = mkEnableOption "thunderbird autostart";
+  options.programs.thunderbird.autostart = mkEnableOption "headless thunderbird autostart";
 
   config = mkIf cfg.enable {
     programs.thunderbird = {
@@ -33,9 +35,45 @@ in {
       };
     };
 
-    xdg.autostart.entries = lib.optionals cfg.autostart [
-      "${autostartFile}/share/applications/thunderbird-autostart.desktop"
-    ];
+    systemd.user.services.thunderbird-headless = mkIf cfg.autostart {
+      Unit = {
+        Description = "Thunderbird (headless mail check)";
+        After = ["graphical-session.target"];
+        PartOf = ["graphical-session.target"];
+      };
+      Service = {
+        ExecStart = "${cfg.package}/bin/thunderbird --headless";
+        Restart = "on-failure";
+      };
+      Install.WantedBy = ["graphical-session.target"];
+    };
+
+    # Override thunderbird.desktop so rofi / mailto launchers also go through
+    # the wrapper instead of being swallowed by the headless instance.
+    xdg.desktopEntries.thunderbird = {
+      name = "Thunderbird";
+      genericName = "Email Client";
+      comment = "Read and write e-mails or RSS feeds, or manage tasks on calendars.";
+      exec = "${launch}/bin/thunderbird-launch %U";
+      icon = "thunderbird";
+      terminal = false;
+      startupNotify = true;
+      categories = ["Network" "Chat" "Email" "Feed" "GTK" "News"];
+      mimeType = [
+        "message/rfc822"
+        "x-scheme-handler/mailto"
+        "text/calendar"
+        "text/x-vcard"
+      ];
+      settings = {
+        Keywords = "mail;email;e-mail;messages;rss;calendar;address book;addressbook;chat";
+        StartupWMClass = "thunderbird";
+      };
+      actions.profile-manager-window = {
+        name = "Profile Manager";
+        exec = "${cfg.package}/bin/thunderbird --ProfileManager";
+      };
+    };
 
     services.mako.settings."app-name=Thunderbird" = {
       anchor = "top-right";
@@ -46,12 +84,10 @@ in {
     wayland.windowManager.hyprland.extraLuaFiles."99-thunderbird" =
       # lua
       ''
-        register_persistent_app("^(thunderbird)$")
-
         local show_thunderbird = function()
         	local w = hl.get_window("class:^(thunderbird)$")
         	if not w then
-        		hl.dispatch(hl.dsp.exec_cmd("thunderbird"))
+        		hl.dispatch(hl.dsp.exec_cmd("${launch}/bin/thunderbird-launch"))
         		return
         	end
 
