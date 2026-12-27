@@ -96,6 +96,8 @@ in {
   };
 
   programs = {
+    geary.enable = true;
+
     renoise.enable = true;
     mixxx.enable = true;
 

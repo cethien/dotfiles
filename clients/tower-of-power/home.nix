@@ -64,7 +64,7 @@ in {
     # obs-studio.enable = true;
     renoise.enable = true;
 
-    thunderbird.enable = true;
+    geary.enable = true;
     libreoffice.enable = true;
 
     zen-browser = import ./zen-browser.nix {inherit config pkgs;};

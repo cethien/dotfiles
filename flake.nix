@@ -89,6 +89,7 @@
     customAdditionsOverlay = final: prev: {
       firefox-addons = firefoxAddonsPkgs.nur.repos.rycee.firefox-addons;
       spicePkgs = inputs.spicetify-nix.legacyPackages.${system};
+      geary = final.callPackage ./packages/geary {inherit (prev) geary;};
     };
 
     globalNixpkgsModule = {
