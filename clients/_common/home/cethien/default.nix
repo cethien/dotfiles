@@ -110,6 +110,7 @@ in {
 
         primary = true;
         msmtp.enable = true;
+        geary.enable = true;
         aerc = {
           enable = true;
           extraAccounts = {
