@@ -25,7 +25,7 @@
         exit 0
       fi
       if timeout 30 lpadmin -p HP_DeskJet_2130 -E \
-          -v ipp://10.0.1.2:631/printers/HP_DeskJet_2130 \
+          -v ipp://print.holzrussen.net:631/printers/HP_DeskJet_2130 \
           -m everywhere -L homelab -D "HP DeskJet 2130 All-in-One"; then
         lpadmin -d HP_DeskJet_2130 || true
       else

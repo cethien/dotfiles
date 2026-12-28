@@ -50,9 +50,19 @@ file, so the vhosts live beside what they proxy:
 
 - `hosts/homelab/home-assistant.nix`: `ha.holzrussen.net` → `127.0.0.1:8123`
 - `hosts/homelab/homepage/default.nix`: `holzrussen.net` → `127.0.0.1:8082`
+- `hosts/homelab/print-scan.nix`: `scan.holzrussen.net` → `127.0.0.1:8080`
 
-All use the `cloudflare_tls` snippet (Let's Encrypt DNS challenge). Ports 80/443 are
-opened in `hosts/homelab/configuration.nix`; the backends stay on loopback.
+CUPS is not proxied: the LAN DNS rewrite sends `print.holzrussen.net` straight to the
+homelab, and CUPS listens on `*:631` (with `ServerName`/`ServerAlias` set to that
+hostname), so both the web UI (`http://print.holzrussen.net:631`) and IPP
+(`ipp://print.holzrussen.net:631/printers/HP_DeskJet_2130`) work directly. Because
+systemd's `cups.socket` listens dual-stack on `[::]:631`, CUPS 2.4.20 sees LAN IPv4
+clients as `::ffff:a.b.c.d`; `allowFrom` therefore also lists the IPv4-mapped IPv6
+ranges, otherwise CUPS returns `403 Forbidden` for plain IPv4 `Allow` CIDRs.
+
+The proxied vhosts use the `cloudflare_tls` snippet (Let's Encrypt DNS challenge).
+Ports 80/443 are opened in `hosts/homelab/configuration.nix`; those backends stay on
+loopback.
 
 Home Assistant and the Matter controller are native services in
 `hosts/homelab/home-assistant.nix`:
