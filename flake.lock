@@ -833,6 +833,7 @@
         "sops-nix": "sops-nix",
         "spicetify-nix": "spicetify-nix",
         "stylix": "stylix",
+        "yazi-plugins": "yazi-plugins",
         "zen-browser": "zen-browser"
       }
     },
@@ -1056,6 +1057,23 @@
       "original": {
         "owner": "numtide",
         "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "yazi-plugins": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795959148,
+        "narHash": "sha256-O+GLWL5aWV2ZqRCAHuI2tw/PSKKELKCPqN5eE/oYnMI=",
+        "owner": "AminurAlam",
+        "repo": "yazi-plugins",
+        "rev": "d46e17fb73eb5bc0646d3cafb25710630a80333a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AminurAlam",
+        "repo": "yazi-plugins",
+        "rev": "d46e17fb73eb5bc0646d3cafb25710630a80333a",
         "type": "github"
       }
     },

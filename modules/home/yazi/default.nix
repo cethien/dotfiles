@@ -3,10 +3,33 @@
   lib,
   pkgs,
   pkgs-unstable,
+  inputs,
   ...
 }: let
   inherit (lib) mkIf mkOption types sort mapAttrsToList;
   cfg = config.programs.yazi;
+
+  aminurPlugins = builtins.listToAttrs (
+    map (name: {
+      inherit name;
+      value = inputs.yazi-plugins + "/${name}.yazi";
+    }) [
+      "preview-audio"
+      "preview-cbz"
+      "preview-epub"
+      "preview-font"
+      "preview-git"
+      "preview-sqlite"
+      "preview-systemd"
+      "preview-torrent"
+      "preview-typst"
+      "spot"
+      "spot-audio"
+      "spot-cbz"
+      "spot-image"
+      "spot-video"
+    ]
+  );
 
   openerType =
     types.coercedTo types.str
@@ -215,33 +238,47 @@ in {
         }
       ];
 
-      plugins = {
-        yank-selected-content = ./plugins/yank-selected-content;
-        yank-dir-content = ./plugins/yank-dir-content;
-        tree-to-clipboard = ./plugins/tree-to-clipboard;
-        ffmpeg-convert = ./plugins/ffmpeg-convert;
-        inherit
-          (pkgs-unstable.yaziPlugins)
-          mount
-          recycle-bin
-          git
-          githead
-          sudo
-          chmod
-          smart-paste
-          jump-to-char
-          compress
-          rsync
-          piper
-          bookmarks
-          ;
-      };
+      plugins =
+        {
+          yank-selected-content = ./plugins/yank-selected-content;
+          yank-dir-content = ./plugins/yank-dir-content;
+          tree-to-clipboard = ./plugins/tree-to-clipboard;
+          ffmpeg-convert = ./plugins/ffmpeg-convert;
+          inherit
+            (pkgs-unstable.yaziPlugins)
+            mount
+            recycle-bin
+            git
+            githead
+            sudo
+            chmod
+            smart-paste
+            jump-to-char
+            compress
+            rsync
+            piper
+            bookmarks
+            ;
+        }
+        // aminurPlugins;
 
       initLua =
         #lua
         ''
           require("git"):setup()
           require("githead"):setup()
+
+          require("preview-audio"):setup()
+          require("preview-cbz"):setup()
+          require("preview-epub"):setup()
+          require("preview-font"):setup({})
+          require("preview-git"):setup()
+          require("preview-sqlite"):setup()
+          require("preview-systemd"):setup()
+          require("preview-torrent"):setup()
+          require("preview-typst"):setup()
+
+          require("spot"):setup()
         '';
 
       settings.plugin = {
@@ -272,6 +309,40 @@ in {
             run = ''piper -- eza -TL=3 --color=always --icons=always --group-directories-first --no-quotes "$1"'';
           }
         ];
+
+        prepend_spotters = [
+          {
+            mime = "audio/mpegurl";
+            run = "code";
+          }
+          {
+            mime = "audio/*";
+            run = "spot-audio";
+          }
+          {
+            mime = "video/*";
+            run = "spot-video";
+          }
+          {
+            mime = "image/*";
+            run = "spot-image";
+          }
+          {
+            url = "*.cb{z,r}";
+            run = "spot-cbz";
+          }
+          {
+            url = "*/";
+            run = "spot";
+          }
+        ];
+
+        append_spotters = [
+          {
+            url = "*";
+            run = "spot";
+          }
+        ];
       };
 
       extraPackages = with pkgs; [
@@ -285,6 +356,15 @@ in {
         poppler-utils
         ffmpeg
         wl-clipboard
+        xxhash
+        exiftool
+        unzip
+        unrar
+        imagemagick
+        gnome-epub-thumbnailer
+        sqlite
+        aria2
+        typst
 
         pkgs-unstable.glow
         ouch

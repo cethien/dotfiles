@@ -44,6 +44,11 @@
 
     nixcord.url = "github:FlameFlag/nixcord";
     nixcord.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
+    yazi-plugins = {
+      url = "github:AminurAlam/yazi-plugins/d46e17fb73eb5bc0646d3cafb25710630a80333a";
+      flake = false;
+    };
   };
 
   nixConfig = {
