@@ -33,6 +33,18 @@ in {
     };
 
     users.users.cethien.name = mkDefault username;
+
+    # Prefer ntfs-3g (FUSE) over the kernel ntfs3 driver for removable NTFS
+    # sticks: ntfs3 refuses volumes marked dirty by Windows Fast Startup or an
+    # unclean eject ("volume is dirty and force flag is not set"), while
+    # ntfs-3g replays the journal and mounts them cleanly.
+    environment.etc."udisks2/mount_options.conf" = lib.mkIf config.services.udisks2.enable {
+      text = ''
+        [defaults]
+        ntfs_drivers=ntfs,ntfs3
+      '';
+    };
+
     home-manager = {
       useUserPackages = true;
       backupFileExtension = "hm-bak";
