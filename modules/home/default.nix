@@ -37,6 +37,7 @@
     ./impala.nix
     ./qalculate.nix
     ./newnote.nix
+    ./fmtusb.nix
     ./utils.nix
     ./utils-net.nix
     ./network-status.nix

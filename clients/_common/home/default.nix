@@ -33,6 +33,7 @@ in {
       ssh.enable = true;
       yazi.enable = true;
       newnote.enable = mkDefault true;
+      fmtusb.enable = mkDefault true;
       utils.enable = mkDefault true;
       utils-remote.enable = mkDefault true;
       utils-net.enable = mkDefault true;
