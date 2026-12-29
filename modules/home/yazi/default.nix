@@ -243,6 +243,7 @@ in {
           yank-selected-content = ./plugins/yank-selected-content;
           yank-dir-content = ./plugins/yank-dir-content;
           tree-to-clipboard = ./plugins/tree-to-clipboard;
+          preview-ssh-key = ./plugins/preview-ssh-key;
           ffmpeg-convert = ./plugins/ffmpeg-convert;
           inherit
             (pkgs-unstable.yaziPlugins)
@@ -296,6 +297,12 @@ in {
         ];
 
         prepend_previewers = [
+          {
+            # yazi strips the `x-` prefix from file(1) MIME types, so OpenSSH
+            # keys are `application/pem-file` and legacy PEM keys `text/ssl-private-key`.
+            mime = "{application/pem-file,text/ssl-private-key}";
+            run = "preview-ssh-key";
+          }
           {
             url = "*.{md,markdown}";
             run = ''piper -- CLICOLOR_FORCE=1 GLOW_IMAGE_PROTOCOL=none GLOW_TEXT_SIZING=off glow -w=$w -s=dark "$1"'';
@@ -363,6 +370,7 @@ in {
         imagemagick
         gnome-epub-thumbnailer
         sqlite
+        openssh
         aria2
         typst
 
