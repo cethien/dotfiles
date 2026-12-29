@@ -207,9 +207,9 @@ in {
           on = ["y"];
           run = [
             "yank"
-            "copy path"
+            "plugin wl-clipboard"
           ];
-          desc = "copy path";
+          desc = "Yank files and copy to system clipboard";
         }
         {
           on = "!";
@@ -259,6 +259,7 @@ in {
             rsync
             piper
             bookmarks
+            wl-clipboard
             ;
         }
         // aminurPlugins;
