@@ -23,6 +23,13 @@
   ];
 in {
   config = mkIf cfg.enable {
+    home.packages = [pkgs.termusic];
+
+    # termusic 0.13.2 in nixpkgs is built with `all-backends`, including mpv.
+    # The CLI forwards this to termusic-server when launching it, and it also
+    # overrides the backend in ~/.config/termusic/server.toml.
+    home.sessionVariables.TMS_BACKEND = "mpv";
+
     programs.mpv = {
       bindings = {
         "+" = "add volume 5";

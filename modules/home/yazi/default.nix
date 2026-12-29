@@ -46,6 +46,41 @@
         };
       };
     });
+
+  # Inline audio player: a headless mpv per Yazi instance, controlled over a
+  # per-instance IPC socket and cleaned up by a detached supervisor.
+  audioSupervisor = pkgs.writeShellApplication {
+    name = "yazi-audio-supervisor";
+    runtimeInputs = [pkgs.coreutils pkgs.util-linux];
+    text = builtins.readFile ./plugins/audio-player/supervisor.sh;
+  };
+
+  audioSender = pkgs.writeShellApplication {
+    name = "yazi-audio-send";
+    runtimeInputs = [pkgs.coreutils pkgs.socat];
+    text = builtins.readFile ./plugins/audio-player/send.sh;
+  };
+
+  # termusic (mpv backend) for multi-file selections and directories.
+  termusicOpen = pkgs.writeShellApplication {
+    name = "termusic-open";
+    runtimeInputs = with pkgs; [
+      bash
+      coreutils
+      findutils
+      procps
+      termusic
+    ];
+    text = builtins.readFile ./plugins/audio-player/termusic-open.sh;
+  };
+
+  # Default audio opener: one file goes to the inline player, several files
+  # go to termusic with its mpv backend.
+  audioOpen = pkgs.writeShellApplication {
+    name = "yazi-audio-open";
+    runtimeInputs = [termusicOpen];
+    text = builtins.readFile ./plugins/audio-player/open.sh;
+  };
 in {
   options = {
     programs.yazi = {
@@ -85,6 +120,36 @@ in {
           on = "<S-Down>";
           run = "seek 5";
           desc = "Scroll preview down";
+        }
+        {
+          on = "<Enter>";
+          run = "plugin audio-player smart-open";
+          desc = "Open (play single audio inline)";
+        }
+        {
+          on = "o";
+          run = "plugin audio-player smart-open";
+          desc = "Open (play single audio inline)";
+        }
+        {
+          on = ["i" "t"];
+          run = "plugin audio-player toggle";
+          desc = "Audio: toggle play/pause";
+        }
+        {
+          on = ["i" "h"];
+          run = "plugin audio-player seek -5";
+          desc = "Audio: seek -5s";
+        }
+        {
+          on = ["i" "l"];
+          run = "plugin audio-player seek 5";
+          desc = "Audio: seek +5s";
+        }
+        {
+          on = ["i" "s"];
+          run = "plugin audio-player stop";
+          desc = "Audio: stop and hide player";
         }
         {
           on = ["g" "l"];
@@ -245,6 +310,16 @@ in {
           tree-to-clipboard = ./plugins/tree-to-clipboard;
           preview-ssh-key = ./plugins/preview-ssh-key;
           ffmpeg-convert = ./plugins/ffmpeg-convert;
+          audio-player = {
+            package = ./plugins/audio-player;
+            setup = true;
+            settings = {
+              supervisor = lib.getExe audioSupervisor;
+              sender = lib.getExe audioSender;
+              mpv = lib.getExe pkgs.mpv-unwrapped;
+              mpv_script = "${./plugins/audio-player/mpv-status.lua}";
+            };
+          };
           inherit
             (pkgs-unstable.yaziPlugins)
             mount
@@ -381,7 +456,49 @@ in {
         trash-cli
       ];
 
+      openRulesMerged = {
+        # Single audio file: inline player; multiple: termusic with mpv backend
+        # (audio-open dispatches on the number of arguments).
+        "audio/*" = [
+          {
+            name = "audio-open";
+            prio = 5;
+          }
+          {
+            name = "termusic-audio";
+            prio = 15;
+          }
+        ];
+        # `folder/*` is Yazi's MIME for directories, so it is what an
+        # `inode/directory` rule would have to match.
+        "folder/*" = [
+          {
+            name = "termusic-audio";
+            prio = 70;
+          }
+        ];
+      };
+
       settings = {
+        opener = {
+          audio-open = [
+            {
+              run = "${lib.getExe audioOpen} %s";
+              desc = "Inline audio player (termusic for multiple)";
+              block = true;
+              for = "unix";
+            }
+          ];
+          termusic-audio = [
+            {
+              run = "${lib.getExe termusicOpen} %s";
+              desc = "Play in termusic (mpv backend)";
+              block = true;
+              for = "unix";
+            }
+          ];
+        };
+
         open.prepend_rules = let
           mkRules = matchBy:
             mapAttrsToList (pattern: openers: let
