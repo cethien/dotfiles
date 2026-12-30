@@ -1,0 +1,275 @@
+name: NixOS CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: nixos-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NIX_CONFIG: |
+    extra-substituters = https://nix-community.cachix.org https://nix-gaming.cachix.org
+    extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= nix-gaming.cachix.org-1:nbjlureqMbRAxR1gJ/f3hxemL9svXaZF/Ees8vCUUs4=
+
+jobs:
+  changes:
+    name: Detect lockfile changes
+    runs-on: ubuntu-latest
+    outputs:
+      lock_changed: ${{ steps.changed.outputs.lock_changed }}
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Detect flake.lock changes
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- flake.lock; then
+            echo "lock_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "lock_changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  host:
+    name: Build ${{ matrix.host }}
+    needs: changes
+    if: needs.changes.outputs.lock_changed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [tms-bso, tower-of-power, hp-430-g7, homelab]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      # Each host gets a fresh runner. Remove large preinstalled SDKs before
+      # Nix starts copying a potentially very large system closure.
+      - name: Reclaim runner disk space
+        run: |
+          set -euxo pipefail
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /usr/share/swift \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost
+          df -h / /nix || true
+
+      - name: Install Determinate Nix
+        uses: DeterminateSystems/determinate-nix-action@v3
+
+      - name: Enable binary cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+        with:
+          use-flakehub: false
+          use-gha-cache: true
+
+      - name: Evaluate and build host
+        run: |
+          set -euo pipefail
+          nix build \
+            ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel" \
+            --no-link \
+            --no-write-lock-file
+
+  flake-diff:
+    name: Diff ${{ matrix.host }}
+    needs: changes
+    if: needs.changes.outputs.lock_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [tms-bso, tower-of-power, hp-430-g7, homelab]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Reclaim runner disk space
+        run: |
+          set -euxo pipefail
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /usr/share/swift \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost
+          df -h / /nix || true
+
+      - name: Install Determinate Nix
+        uses: DeterminateSystems/determinate-nix-action@v3
+
+      - name: Enable binary cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+        with:
+          use-flakehub: false
+          use-gha-cache: true
+
+      - name: Build base and head, then diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HOST: ${{ matrix.host }}
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          trap 'git worktree remove --force "$RUNNER_TEMP/base" 2>/dev/null || true' EXIT
+
+          nix build \
+            "$RUNNER_TEMP/base#nixosConfigurations.${HOST}.config.system.build.toplevel" \
+            --no-write-lock-file \
+            --out-link "$RUNNER_TEMP/base-${HOST}"
+          nix build \
+            ".#nixosConfigurations.${HOST}.config.system.build.toplevel" \
+            --no-write-lock-file \
+            --out-link "$RUNNER_TEMP/head-${HOST}"
+
+          {
+            echo "=== ${HOST} ==="
+            nix shell nixpkgs#nvd -c nvd diff \
+              "$RUNNER_TEMP/base-${HOST}" "$RUNNER_TEMP/head-${HOST}" || true
+          } > "diff-${HOST}.txt" 2>&1
+
+      - name: Upload host diff
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-diff-${{ matrix.host }}
+          path: diff-${{ matrix.host }}.txt
+          if-no-files-found: error
+
+  summarize:
+    name: Summarize flake update
+    needs: [changes, flake-diff]
+    if: >-
+      needs.changes.outputs.lock_changed == 'true' &&
+      needs.flake-diff.result == 'success' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@v7
+
+      - name: Download host diffs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: flake-diff-*
+          path: diffs
+          merge-multiple: true
+
+      - name: Prepare report
+        run: |
+          set -euo pipefail
+          : > report.txt
+          for file in diffs/diff-*.txt; do
+            cat "$file" >> report.txt
+          done
+          if [ "$(wc -c < report.txt)" -gt 60000 ]; then
+            head -c 60000 report.txt > report.trimmed
+            printf '\n[diff truncated; the complete diff is in the workflow artifact]\n' >> report.trimmed
+            mv report.trimmed report.txt
+          fi
+
+      - name: Ask OpenCode Go for a summary
+        id: summary
+        continue-on-error: true
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          SUMMARY_MODEL: ${{ vars.SUMMARY_MODEL || 'glm-5.3-flash' }}
+          SESSION_ID: opencode-flake-summary-${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${OPENCODE_API_KEY:-}" ]; then
+            echo "OPENCODE_API_KEY is not configured."
+            exit 1
+          fi
+
+          jq -n \
+            --arg model "$SUMMARY_MODEL" \
+            --rawfile system .github/prompts/flake-summary.md \
+            --rawfile report report.txt \
+            '{model: $model, messages: [
+              {role: "system", content: $system},
+              {role: "user", content: ("Summarize this flake update diff:\n\n" + $report)}
+            ]}' > payload.json
+
+          curl --fail-with-body --silent --show-error \
+            -A "cethien-dotfiles-flake-summary/1.0" \
+            -H "Authorization: Bearer $OPENCODE_API_KEY" \
+            -H "Content-Type: application/json" \
+            -H "x-opencode-session: $SESSION_ID" \
+            https://opencode.ai/inference/go/openai/v1/chat/completions \
+            --data-binary @payload.json > response.json
+
+          summary="$(jq -er '.choices[0].message.content' response.json)"
+          {
+            echo 'text<<SUMMARY_EOF'
+            printf '%s\n' "$summary"
+            echo 'SUMMARY_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Comment summary on PR
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          SUMMARY: ${{ steps.summary.outputs.text }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const marker = '<!-- flake-update-summary -->';
+            const summary = (process.env.SUMMARY || '').trim()
+              || '_Summary unavailable. Check the workflow log and artifacts._';
+            const body = [
+              marker,
+              '### Flake update summary',
+              '',
+              summary,
+              '',
+              `Full per-host diff: [workflow artifacts](${process.env.RUN_URL})`,
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number, per_page: 100 }
+            );
+            const existing = comments.find(comment =>
+              comment.body?.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: existing.id, body
+              });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

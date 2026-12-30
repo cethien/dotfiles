@@ -1,4 +1,4 @@
-name: update-flake-lock
+name: Weekly flake input update
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: "0 0 * * 5" # Friday at Midnight UTC
+    - cron: "0 0 * * 5" # Friday at midnight UTC
 
 jobs:
   lockfile:
