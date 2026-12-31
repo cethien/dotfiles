@@ -9,27 +9,31 @@
 in {
   config = mkIf cfg.enable {
     programs.cava.settings = {
-      general = {
-        framerate = 240;
-        autosens = 1;
-        bar_width = 2;
-        bar_spacing = 1;
-        lower_cutoff_freq = 40;
-        higher_cutoff_freq = 12000;
-        bar_height = 80;
-      };
-
       input = mkIf soloistEnabled {
         method = "pipewire";
         source = "spotify";
       };
 
+      general = {
+        framerate = 240;
+        bar_width = 2;
+        bar_spacing = 1;
+        bar_height = 80;
+
+        autosens = 1;
+        lower_cutoff_freq = 35;
+        higher_cutoff_freq = 12000;
+      };
+
       output = {
         orientation = "horizontal";
+        reverse = 1;
+        channels = "stereo";
       };
 
       smoothing = {
         monstercat = 1;
+        noise_reduction = 65;
       };
 
       color = {
