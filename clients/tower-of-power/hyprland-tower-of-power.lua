@@ -7,6 +7,7 @@ hl.defaultWorkspace = {
 	game = 3,
 	game_launcher = 3,
 	browser = 5,
+	screensaver = 5,
 	chat = 5,
 	pip = 5,
 	spotify = 5,
