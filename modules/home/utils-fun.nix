@@ -7,24 +7,30 @@
   inherit (lib) mkIf;
   cfg = config.programs.utils-fun;
 
-  # Behavioral screensaver: asciiquarium while nothing is playing, cava
-  # while music is playing, hot-swapped inside one kitty window.
   screensaver = pkgs.writeShellApplication {
     name = "screensaver";
     runtimeInputs = with pkgs; [
       playerctl
-      procps # pgrep, fallback when MPRIS is unavailable
+      procps
       asciiquarium-transparent
       cava
     ];
     text = builtins.readFile ./screensaver.sh;
   };
+
+  quoteViewer = config.lib.deeznuts.mkArgcBashBin {
+    src = ./quote-viewer.sh;
+    extraRuntimeDeps = [pkgs.ncurses];
+  };
+
+  mkQuote = name: cmd:
+    pkgs.writeShellScriptBin name ''
+      exec ${lib.getExe quoteViewer} "$@" ${lib.escapeShellArg cmd}
+    '';
 in {
   options.programs.utils-fun.enable = lib.mkEnableOption "utils for memez";
 
   config = mkIf cfg.enable {
-    # The screensaver visualizes the music, so make sure cava is around
-    # with its config even on hosts without services.soloist.
     programs.cava.enable = lib.mkDefault true;
 
     wayland.windowManager.hyprland.extraLuaFiles = {
@@ -49,13 +55,15 @@ in {
     };
 
     home.packages =
-      [screensaver]
+      [
+        screensaver
+        quoteViewer
+      ]
       ++ (let
         reasonsJson = pkgs.fetchurl {
           url = "https://raw.githubusercontent.com/hotheadhacker/no-as-a-service/refs/heads/main/reasons.json";
           sha256 = "00a16hrbc99i3fcrihg6xf61fip6kc9dbd0brsvrd5kw0zwbjdgm";
         };
-        suffContent = builtins.readFile ./suff.txt;
       in
         with pkgs; [
           cmatrix
@@ -66,17 +74,10 @@ in {
           figlet
           dotacat
 
-          (pkgs.writeShellScriptBin "nope" ''
-            ${pkgs.jq}/bin/jq -r '.[]' ${reasonsJson} | shuf -n 1
-          '')
-          (pkgs.writeShellScriptBin "suff" ''
-            cat << 'EOF' | shuf -n 1
-            ${suffContent}
-            EOF
-          '')
-
+          (mkQuote "nope" "${pkgs.jq}/bin/jq -r '.[]' ${reasonsJson} | shuf -n 1")
+          (mkQuote "suff" "shuf -n 1 ${./suff.txt}")
           (pkgs.writeShellScriptBin "roll" ''
-            echo "https://youtu.be/dQw4w9WgXcQ"
+            xdg-open "https://youtu.be/dQw4w9WgXcQ"
           '')
         ]);
 
