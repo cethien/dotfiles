@@ -11,6 +11,7 @@
 in {
   config = mkIf cfg.enable {
     services.soloist.mpris.enable = true;
+    programs.cava.enable = true;
 
     wayland.windowManager.hyprland.extraLuaFiles = {
       "99-soloist" =
