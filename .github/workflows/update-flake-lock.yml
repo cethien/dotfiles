@@ -38,11 +38,11 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           inputs: >
             nixpkgs
+            nixpkgs-soloist
             nixos-hardware
             determinate
             zen-browser
             nur
-            spicetify-nix
             ${{ inputs['update-unstable'] && 'nixpkgs-unstable' || '' }}
           commit-msg: "chore: weekly inputs update"
           pr-title: "chore: weekly inputs update"

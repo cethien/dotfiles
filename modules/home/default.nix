@@ -61,8 +61,9 @@
     ./libreoffice.nix
     ./dbeaver.nix
 
-    ./spotify.nix
-    ./spotify-player.nix
+    ./soloist-module.nix
+    ./soloist.nix
+    ./spotifast.nix
     ./discord.nix
     ./apps-creative.nix
     ./gimp.nix

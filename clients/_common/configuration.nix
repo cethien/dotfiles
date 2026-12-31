@@ -63,7 +63,6 @@ in {
         nixpkgs.overlays = config.nixpkgs.overlays;
 
         imports = [
-          inputs.spicetify-nix.homeManagerModules.default
           ./home
           ../${hostName}/home.nix
         ];
@@ -205,6 +204,7 @@ in {
       localSendEnabled = hmConfig.programs.localsend.enable or hmConfig.programs.jocalsend.enable;
       userPkgs = hmConfig.home.packages or [];
       hasAusweisApp = builtins.any (pkg: pkg.pname or "" == "ausweisapp") userPkgs;
+      soloistEnabled = hmConfig.services.soloist.enable;
     in {
       allowedTCPPorts =
         optionals localSendEnabled [53317]
@@ -212,14 +212,26 @@ in {
 
       allowedUDPPorts =
         optionals localSendEnabled [53317]
-        ++ optionals hasAusweisApp [24727];
+        ++ optionals hasAusweisApp [24727]
+        # mDNS queries for Spotify Connect discovery (soloist).
+        ++ optionals soloistEnabled [5353];
 
-      allowedTCPPortRanges = optionals kdeConnectEnabled [
-        {
-          from = 1714;
-          to = 1764;
-        }
-      ];
+      allowedTCPPortRanges =
+        optionals kdeConnectEnabled [
+          {
+            from = 1714;
+            to = 1764;
+          }
+        ]
+        # Soloist picks a random ephemeral port for its Spotify Connect listener
+        # on every start and offers no option to pin it, so controllers can only
+        # reach it if the whole ephemeral range accepts incoming connections.
+        ++ optionals soloistEnabled [
+          {
+            from = 32768;
+            to = 60999;
+          }
+        ];
 
       allowedUDPPortRanges = optionals kdeConnectEnabled [
         {

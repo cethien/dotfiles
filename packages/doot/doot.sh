@@ -207,11 +207,11 @@ update() {
 		INPUTS+=(
 			nixos-hardware
 			nixpkgs
+			nixpkgs-soloist
 			determinate
 
 			zen-browser
 			nur
-			spicetify-nix
 
 			nixpkgs-unstable
 			home-manager

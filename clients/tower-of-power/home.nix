@@ -12,6 +12,12 @@ in {
   ];
 
   services.syncthing.enable = true;
+  sops.secrets.spotify_soloist_api_key = {};
+  services.soloist = {
+    enable = true;
+    deviceName = "tower-of-power";
+    apiKeyFile = config.sops.secrets.spotify_soloist_api_key.path;
+  };
 
   stylix.image = ../_common/home/wallpapers/lake-mountains-rocks-sunrise-daylight-scenery-illustration-3840x2160-3773.jpg;
 
@@ -68,7 +74,6 @@ in {
     libreoffice.enable = true;
 
     zen-browser = import ./zen-browser.nix {inherit config pkgs;};
-    spicetify.enable = true;
     nixcord.enable = true;
     nixcord.autostart = true;
 

@@ -91,7 +91,6 @@ in {
       pvetui.package = pkgs-unstable.pvetui;
 
       wiremix.enable = mkDefault hl;
-      spotify-player.enable = mkDefault true;
       keepassxc.enable = mkDefault hl;
       keepassxc.autostart = mkDefault true;
       zen-browser.enable = mkDefault hl;
