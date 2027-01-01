@@ -6,6 +6,7 @@
   ...
 }: let
   inherit (lib) mkIf;
+  inherit (config.lib.deeznuts) mkArgcBashBin;
   cfg = config.programs.utils-qol;
 
   markdownOpeners = [
@@ -80,6 +81,15 @@
       prio = 90;
     }
   ];
+
+  # Mount an ISO via udisks2 (no root); running it again unmounts/detaches.
+  mountIso = mkArgcBashBin {
+    src = ./mount-iso.sh;
+    extraRuntimeDeps = with pkgs; [
+      util-linux
+      udisks2
+    ];
+  };
 
   freeze = pkgs.writeShellScriptBin "freeze" ''
     set -e
@@ -216,10 +226,18 @@ in {
         # `o` opens the editor (yazi default); `O` also offers glow for folders
         "folder/*" = folderOpeners;
         "application/iso9660-image" = [
-          "burn-iso"
+          # mount first: `o` mounts (again = unmount), picker offers the rest
+          {
+            name = "mount-iso";
+            prio = 50;
+          }
+          {
+            name = "burn-iso";
+            prio = 60;
+          }
           {
             name = "open";
-            prio = 60;
+            prio = 70;
           }
           {
             name = "reveal";
@@ -238,6 +256,15 @@ in {
         "*.epub" = epubOpeners;
       };
       settings.opener = {
+        mount-iso = [
+          {
+            run = ''${lib.getExe mountIso} %s1'';
+            desc = "Mount ISO (toggle: again = unmount)";
+            block = true;
+            for = "unix";
+          }
+        ];
+
         burn-iso = [
           {
             run = ''${lib.getExe burnIso} %s1'';
@@ -293,6 +320,7 @@ in {
     home.packages = with pkgs-unstable; [
       freeze
       burnIso
+      mountIso
 
       systemctl-tui
       bluetui
