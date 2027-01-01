@@ -10,7 +10,11 @@
   playerctl = lib.getExe pkgs.playerctl;
 in {
   config = mkIf cfg.enable {
-    services.soloist.mpris.enable = true;
+    sops.secrets.spotify_soloist_api_key = {};
+    services.soloist = {
+      apiKeyFile = config.sops.secrets.spotify_soloist_api_key.path;
+      mpris.enable = true;
+    };
     programs.cava.enable = true;
 
     wayland.windowManager.hyprland.extraLuaFiles = {

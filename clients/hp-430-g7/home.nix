@@ -12,13 +12,7 @@ in {
   ];
 
   services.syncthing.enable = true;
-
-  sops.secrets.spotify_soloist_api_key = {};
-  services.soloist = {
-    enable = true;
-    deviceName = "hp-430-g7";
-    apiKeyFile = config.sops.secrets.spotify_soloist_api_key.path;
-  };
+  services.soloist.enable = true;
 
   stylix.image = ../_common/home/wallpapers/boy_and_cat_sitting_on_stairs.jpeg;
   wayland.windowManager.hyprland.extraLuaFiles."50-hp-430-g7".content = ./hyprland-hp-430-g7.lua;
