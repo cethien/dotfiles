@@ -64,7 +64,7 @@
     ./soloist-module.nix
     ./soloist.nix
     ./cava.nix
-    ./spotifast.nix
+    ./spotify.nix
     ./discord.nix
     ./apps-creative.nix
     ./gimp.nix

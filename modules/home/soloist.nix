@@ -6,7 +6,7 @@
 }: let
   inherit (lib) mkIf;
   cfg = config.services.soloist;
-  spotifastEnabled = config.programs.spotifast.enable or false;
+  spotifyEnabled = config.programs.spicetify.enable or false;
   playerctl = lib.getExe pkgs.playerctl;
 in {
   config = mkIf cfg.enable {
@@ -15,7 +15,7 @@ in {
 
     wayland.windowManager.hyprland.extraLuaFiles = {
       "99-soloist" =
-        mkIf (!spotifastEnabled)
+        mkIf (!spotifyEnabled)
         #lua
         ''
           hl.bind("SUPER + M", hl.dsp.exec_cmd("xdg-open https://open.spotify.com", { workspace = hl.defaultWorkspace.spotify }))

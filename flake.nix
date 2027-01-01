@@ -43,6 +43,9 @@
     # It is refreshed weekly by .github/workflows/update-flake-lock.yml.
     nixpkgs-soloist.url = "github:nixos/nixpkgs/nixos-unstable";
 
+    spicetify-nix.url = "github:Gerg-L/spicetify-nix";
+    spicetify-nix.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
     nixcord.url = "github:FlameFlag/nixcord";
     nixcord.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
@@ -69,6 +72,7 @@
     nixpkgs,
     nixpkgs-unstable,
     nixpkgs-soloist,
+    spicetify-nix,
     deploy-rs,
     ...
   }: let
@@ -101,6 +105,7 @@
 
     customAdditionsOverlay = final: prev: {
       firefox-addons = firefoxAddonsPkgs.nur.repos.rycee.firefox-addons;
+      spicePkgs = inputs.spicetify-nix.legacyPackages.${system};
       geary = final.callPackage ./packages/geary {inherit (prev) geary;};
       soloist = pkgs-soloist.soloist;
       soloist-mpris = final.callPackage ./packages/soloist-mpris {};

@@ -212,6 +212,7 @@ update() {
 
 			zen-browser
 			nur
+			spicetify-nix
 
 			nixpkgs-unstable
 			home-manager

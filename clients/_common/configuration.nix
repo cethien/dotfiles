@@ -63,6 +63,7 @@ in {
         nixpkgs.overlays = config.nixpkgs.overlays;
 
         imports = [
+          inputs.spicetify-nix.homeManagerModules.default
           ./home
           ../${hostName}/home.nix
         ];
