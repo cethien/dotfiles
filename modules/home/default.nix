@@ -76,6 +76,7 @@
     ./steam.nix
     ./heroic.nix
     ./retroarch.nix
+    ./dolphin-emu.nix
     ./minecraft
     ./pokemmo.nix
     ./r2modman.nix

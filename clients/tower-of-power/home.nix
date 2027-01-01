@@ -60,6 +60,7 @@ in {
     palworld-save-tools.enable = true;
     pokemmo.enable = true;
     retroarch.enable = true;
+    dolphin-emu.enable = true;
     prismlauncher.enable = true;
     r2modman.enable = true;
     heroic.enable = true;
