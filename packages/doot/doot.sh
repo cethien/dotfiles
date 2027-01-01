@@ -207,7 +207,6 @@ update() {
 		INPUTS+=(
 			nixos-hardware
 			nixpkgs
-			nixpkgs-soloist
 			determinate
 
 			zen-browser

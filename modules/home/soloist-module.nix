@@ -8,6 +8,137 @@
   inherit (lib) mkEnableOption mkIf mkOption mkPackageOption;
   cfg = config.services.soloist;
 
+  # Spotify serves every Soloist build under a stable, unversioned CDN URL
+  # and deletes builds 90 days after their build date. Pinning the tarball
+  # in Nix means relying on a Wayback Machine snapshot that rate-limits
+  # (HTTP 429) CI and first-time setups, so the service fetches the current
+  # build at runtime instead: once when nothing is cached, and again after
+  # the daemon exits with status 10 (its "build expired" code).
+  fetchUrls = {
+    x86_64-linux = "https://soloist-builds.spotifycdn.com/soloist_release_x86_64.tar.gz";
+    aarch64-linux = "https://soloist-builds.spotifycdn.com/soloist_release_arm64.tar.gz";
+  };
+
+  fetchUrl =
+    fetchUrls.${pkgs.stdenv.hostPlatform.system}
+      or (throw "services.soloist: unsupported system ${pkgs.stdenv.hostPlatform.system}");
+
+  # Everything the binary needs at runtime: glibc (interpreter + NEEDED),
+  # libatomic (NEEDED), and the PipeWire/PulseAudio libraries it dlopens.
+  soloistLibPath = lib.makeLibraryPath (with pkgs; [
+    glibc
+    gcc.cc.lib
+    pipewire
+    libpulseaudio
+  ]);
+
+  ldSo = "${lib.getLib pkgs.glibc}/lib/ld-linux-x86-64.so.2";
+
+  # Downloads the current build from the CDN, patchelfs it against the
+  # store paths above, and atomically installs it into CacheDirectory.
+  fetch = pkgs.writeShellApplication {
+    name = "soloist-fetch";
+    runtimeInputs = with pkgs; [
+      coreutils
+      curl
+      gnutar
+      patchelf
+    ];
+    text = ''
+      # Usage: soloist-fetch [--force]
+      #   (no args): fetch only when no patched binary is cached yet
+      #   --force:   re-download unconditionally; used after soloist exits
+      #              with status 10 (expired build)
+      #
+      # The CDN URL is unversioned, so it always serves the current build.
+
+      binDir="''${CACHE_DIRECTORY:?soloist-fetch: CACHE_DIRECTORY is not set}/soloist-fetch"
+      bin="$binDir/soloist"
+      stamp="$binDir/.libpath"
+      lastFetch="$binDir/.last-fetch"
+      libPath=${lib.escapeShellArg soloistLibPath}
+      ldSo=${lib.escapeShellArg ldSo}
+      # Do not hammer the CDN when the freshly fetched build turns out to be
+      # expired as well (e.g. Spotify stopped publishing): the start/exit-10/
+      # restart loop would otherwise re-download on every restart.
+      cooldown=600
+
+      fetch() {
+        mkdir -p "$binDir"
+        # Leftovers from an interrupted fetch.
+        rm -rf "$binDir"/.dl.*
+        local tmp
+        tmp="$(mktemp -d "$binDir"/.dl.XXXXXX)"
+        echo "soloist-fetch: downloading current build from Spotify CDN" >&2
+        curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 \
+          -o "$tmp/soloist.tar.gz" \
+          ${lib.escapeShellArg fetchUrl}
+        tar -xzf "$tmp/soloist.tar.gz" -C "$tmp"
+        if [ ! -f "$tmp/soloist" ]; then
+          echo "soloist-fetch: archive does not contain a soloist binary" >&2
+          return 1
+        fi
+        # The archive ships the binary without the write bit (r-xr-xr-x).
+        chmod 755 "$tmp/soloist"
+        patchelf --set-interpreter "$ldSo" --set-rpath "$libPath" "$tmp/soloist"
+        # Atomic rename so a half-patched binary is never visible.
+        mv -f "$tmp/soloist" "$bin"
+        printf '%s\n' "$libPath" >"$stamp"
+        date +%s >"$lastFetch"
+        rm -rf "$tmp"
+      }
+
+      case "''${1:-}" in
+        "")
+          if [ ! -x "$bin" ]; then
+            fetch
+          elif [ "$(cat "$stamp" 2>/dev/null || true)" != "$libPath" ]; then
+            # The cached binary was patched against store paths that no
+            # longer exist (glibc bump + GC): re-patch instead of downloading.
+            echo "soloist-fetch: re-patching cached binary for current store paths" >&2
+            patchelf --set-interpreter "$ldSo" --set-rpath "$libPath" "$bin"
+            printf '%s\n' "$libPath" >"$stamp"
+          fi
+          ;;
+        --force)
+          if [ -s "$lastFetch" ] && [ $(( $(date +%s) - $(cat "$lastFetch") )) -lt "$cooldown" ]; then
+            echo "soloist-fetch: refreshed less than $cooldown s ago, skipping" >&2
+            exit 0
+          fi
+          fetch
+          ;;
+        *)
+          echo "soloist-fetch: unknown argument: $1" >&2
+          exit 2
+          ;;
+      esac
+    '';
+  };
+
+  start = pkgs.writeShellScript "soloist-start" ''
+    # First run downloads the binary; later runs are a no-op.
+    ${lib.getExe fetch} || exit 1
+    # Also exported for the PipeWire/PulseAudio libraries soloist dlopens.
+    export LD_LIBRARY_PATH=${lib.escapeShellArg soloistLibPath}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+    apiKey="$(${lib.getExe' pkgs.coreutils "cat"} "$CREDENTIALS_DIRECTORY/soloist-api-key")"
+    exec "$CACHE_DIRECTORY/soloist-fetch/soloist" \
+      --api-key "$apiKey" \
+      --data-dir "$STATE_DIRECTORY" \
+      --cache-dir "$CACHE_DIRECTORY" \
+      ${lib.escapeShellArgs args}
+  '';
+
+  # Soloist exits with status 10 when its build has expired. Refresh the
+  # cached binary before systemd restarts the service (exit status 10 is a
+  # failure, so Restart=on-failure brings it back up with the new build).
+  refresh = pkgs.writeShellScript "soloist-refresh" ''
+    if [ "''${EXIT_CODE:-}" = "exited" ] && [ "''${EXIT_STATUS:-}" = "10" ]; then
+      echo "soloist: build expired (exit 10), refreshing from CDN" >&2
+      ${lib.getExe fetch} --force || echo "soloist: refresh failed, will retry after restart" >&2
+    fi
+    exit 0
+  '';
+
   args =
     [
       "--device-name"
@@ -32,15 +163,6 @@
     ++ lib.optional cfg.verbose "--verbose"
     ++ cfg.extraArgs;
 
-  start = pkgs.writeShellScript "soloist-start" ''
-    apiKey="$(${lib.getExe' pkgs.coreutils "cat"} "$CREDENTIALS_DIRECTORY/soloist-api-key")"
-    exec ${lib.getExe cfg.package} \
-      --api-key "$apiKey" \
-      --data-dir "$STATE_DIRECTORY" \
-      --cache-dir "$CACHE_DIRECTORY" \
-      ${lib.escapeShellArgs args}
-  '';
-
   # The bridge discovers Soloist's WebSocket through ws.addr/ws.port in
   # SOLOIST_DATA_DIR; point it at the data directory the soloist unit uses.
   mprisStart = pkgs.writeShellScript "soloist-mpris-start" ''
@@ -50,8 +172,6 @@
 in {
   options.services.soloist = {
     enable = mkEnableOption "Spotify Soloist, a headless Spotify Connect client";
-
-    package = mkPackageOption pkgs "soloist" {};
 
     mpris = {
       enable = mkOption {
@@ -189,6 +309,9 @@ in {
 
         Service = {
           ExecStart = start;
+          # Refreshes the cached binary when the daemon exits with status
+          # 10 (expired build) before systemd restarts the service.
+          ExecStopPost = refresh;
           StateDirectory = "soloist";
           StateDirectoryMode = "0700";
           CacheDirectory = "soloist";
@@ -196,7 +319,6 @@ in {
           LoadCredential = lib.optional (cfg.apiKeyFile != null) "soloist-api-key:${cfg.apiKeyFile}";
           Restart = "on-failure";
           RestartSec = "5s";
-          RestartPreventExitStatus = "10";
           NoNewPrivileges = true;
           PrivateTmp = true;
           ProtectSystem = "strict";

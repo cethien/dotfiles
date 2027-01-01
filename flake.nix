@@ -39,10 +39,6 @@
     nur.url = "github:nix-community/NUR";
     nur.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
-    # Dedicated channel for Spotify Soloist's 90-day binary updates.
-    # It is refreshed weekly by .github/workflows/update-flake-lock.yml.
-    nixpkgs-soloist.url = "github:nixos/nixpkgs/nixos-unstable";
-
     spicetify-nix.url = "github:Gerg-L/spicetify-nix";
     spicetify-nix.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
@@ -71,7 +67,6 @@
     determinate,
     nixpkgs,
     nixpkgs-unstable,
-    nixpkgs-soloist,
     spicetify-nix,
     deploy-rs,
     ...
@@ -97,17 +92,10 @@
       overlays = [inputs.nur.overlays.default];
     };
 
-    # Keep Spotify's expiring Soloist binary on a separately refreshed channel.
-    pkgs-soloist = import nixpkgs-soloist {
-      inherit system;
-      config.allowUnfree = true;
-    };
-
     customAdditionsOverlay = final: prev: {
       firefox-addons = firefoxAddonsPkgs.nur.repos.rycee.firefox-addons;
       spicePkgs = inputs.spicetify-nix.legacyPackages.${system};
       geary = final.callPackage ./packages/geary {inherit (prev) geary;};
-      soloist = pkgs-soloist.soloist;
       soloist-mpris = final.callPackage ./packages/soloist-mpris {};
     };
 
