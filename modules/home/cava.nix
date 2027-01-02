@@ -1,17 +1,45 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
-  inherit (lib) mkIf;
+  inherit (lib) mkIf optionals;
   cfg = config.programs.cava;
   soloistEnabled = config.services.soloist.enable or false;
+  hasMixxx = (config.programs.mixxx.enable or false) || builtins.elem pkgs.mixxx config.home.packages;
+  hasRenoise = (config.programs.renoise.enable or false) || builtins.elem pkgs.renoise config.home.packages;
 in {
   config = mkIf cfg.enable {
+    services.pipewire.wireplumber.configs."50-cava-routing" = mkIf soloistEnabled {
+      "node.rules" = [
+        {
+          matches =
+            [
+              {"application.name" = "~(?i)spotify.*";}
+              {"node.name" = "~(?i)spotify.*";}
+            ]
+            ++ optionals hasMixxx [
+              {"application.name" = "~(?i)mixxx.*";}
+              {"node.name" = "~(?i)mixxx.*";}
+            ]
+            ++ optionals hasRenoise [
+              {"application.name" = "~(?i)renoise.*";}
+              {"node.name" = "~(?i)renoise.*";}
+            ];
+          actions = {
+            update-props = {
+              "target.object" = "cava_music_sink";
+            };
+          };
+        }
+      ];
+    };
+
     programs.cava.settings = {
       input = mkIf soloistEnabled {
         method = "pipewire";
-        source = "spotify";
+        source = "cava_music_sink";
       };
 
       general = {

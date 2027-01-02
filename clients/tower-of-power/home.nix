@@ -64,6 +64,7 @@ in {
     apps-creative.enable = true;
     gimp.enable = true;
     # obs-studio.enable = true;
+    ardour.enable = true;
     renoise.enable = true;
 
     geary.enable = true;

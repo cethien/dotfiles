@@ -69,9 +69,12 @@
     ./apps-creative.nix
     ./gimp.nix
     ./fonts.nix
+
     ./obs-studio.nix
-    ./ardour.nix
     ./mixxx.nix
+    ./ardour.nix
+    ./renoise.nix
+    ./vst-plugins.nix
 
     ./steam.nix
     ./heroic.nix
