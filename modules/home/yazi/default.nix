@@ -244,7 +244,22 @@ in {
         {
           on = ["c" "a" "a"];
           run = "plugin compress";
-          desc = "archive files";
+          desc = "Archive selected files";
+        }
+        {
+          on = ["c" "a" "p"];
+          run = "plugin compress -p";
+          desc = "Archive selected files (password)";
+        }
+        {
+          on = ["c" "a" "l"];
+          run = "plugin compress -l";
+          desc = "Archive selected files (compression level)";
+        }
+        {
+          on = ["c" "a" "u"];
+          run = "plugin compress -pl";
+          desc = "Archive selected files (password + compression level)";
         }
 
         {
@@ -310,6 +325,7 @@ in {
           tree-to-clipboard = ./plugins/tree-to-clipboard;
           preview-ssh-key = ./plugins/preview-ssh-key;
           ffmpeg-convert = ./plugins/ffmpeg-convert;
+          compress = ./plugins/compress;
           audio-player = {
             package = ./plugins/audio-player;
             setup = true;
@@ -330,7 +346,6 @@ in {
             chmod
             smart-paste
             jump-to-char
-            compress
             rsync
             piper
             bookmarks
@@ -443,6 +458,10 @@ in {
         exiftool
         unzip
         unrar
+        p7zip
+        gnutar
+        gzip
+        zstd
         imagemagick
         gnome-epub-thumbnailer
         sqlite
