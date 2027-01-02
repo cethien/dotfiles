@@ -10,11 +10,19 @@
   sitecheck = mkArgcBashBin {
     src = ./sitecheck.sh;
     extraRuntimeDeps = with pkgs; [
+      tmux
       jq
       whois
       openssl
       doggo
       curl
+      nmap
+      cariddi
+      dalfox
+      dirsearch
+      sqlmap
+      util-linux # script(1): pty for pane commands, keeps colors/progress intact
+      trippy # fallback for the /run/wrappers/bin/trip wrapper
     ];
   };
 
@@ -42,24 +50,33 @@ in {
     home.shellAliases = {
       trip = "/run/wrappers/bin/trip";
       arp-scan = "/run/wrappers/bin/arp-scan";
+      dig = "doggo";
     };
 
     home.packages = with pkgs; [
+      picocom
+
       curl
       wget
       ethtool
       iftop
       nethogs
+      termshark
+
+      iperf
+      bandwidth
+      speedtest-go
+
       nmap
       whois
+      dig
       doggo
-      termshark
-      iperf
-      speedtest-go
-      bandwidth
       pscan
+
+      dirsearch
+      cariddi
+      dalfox
       sitecheck
-      picocom
     ];
   };
 }
